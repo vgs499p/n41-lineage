@@ -58,7 +58,7 @@ jobs:
             check)  echo "TARGETS=nothing" ;;
             parts)  echo "TARGETS=init servicemanager hwservicemanager surfaceflinger android.hardware.graphics.allocator@4.0-service.minigbm android.hardware.graphics.mapper@4.0-impl.minigbm android.hardware.graphics.composer@2.4-service gralloc.minigbm hwcomposer.drm_minigbm vendor_sepolicy.cil" ;;
             hals)   echo "TARGETS=android.hardware.wifi@1.0-service wpa_supplicant wificond libwifi-hal audio.primary.n41 android.hardware.audio.service android.hardware.audio@7.0-impl" ;;
-            images) echo "TARGETS=systemimage vendorimage" ;;
+            images) echo "TARGETS=systemimage vendorimage simg2img" ;;
           esac >> "$GITHUB_ENV"
       - uses: actions/checkout@v4
       - run: grep -v '^#' versions.env >> "$GITHUB_ENV"

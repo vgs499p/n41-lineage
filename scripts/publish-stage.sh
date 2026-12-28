@@ -4,6 +4,6 @@
 set -euo pipefail
 tag=$1; shift
 gh release view "$tag" >/dev/null 2>&1 ||
-  gh release create "$tag" --prerelease --target "$GITHUB_SHA" --title "$tag" --notes "Newest result of this stage"
+  gh release create "$tag" --prerelease --title "$tag" --notes "Newest result of this stage"
 { echo "commit $GITHUB_SHA"; echo "run $GITHUB_RUN_ID"; } > "$RUNNER_TEMP/$tag.txt"
 gh release upload "$tag" --clobber "$@" "$RUNNER_TEMP/$tag.txt"
