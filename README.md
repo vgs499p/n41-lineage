@@ -51,7 +51,8 @@ that sensors, Bluetooth and cameras.
 The kernel has no speaker protection, so the amplifier starts at -10 dB. To change that:
 `setprop persist.vendor.audio.speaker_gain N`, 0.5 dB a step, 204 = 0 dB; it applies when sound
 next starts after a pause.
- Orchard's kernel has no cellular, microphone, vibration or sleep on this phone yet, so
+
+Orchard's kernel has no cellular, microphone, vibration or sleep on this phone yet, so
 Android will not have them either.
 
 Known risks, in the order they are met:
