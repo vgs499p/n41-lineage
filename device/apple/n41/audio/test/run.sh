@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # run.sh ZIMAGE: runs the speaker HAL with Android's own tinyalsa in an emulator.
 # With a kernel that has snd-aloop it records what was played; without, it tests silence.
-# CXX/CC: a compiler that links static 32-bit ARM programs.
+# CXX/CC: a clang that links static 32-bit ARM programs (GCC refuses Android's headers).
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd); zimage=${1:?usage: run.sh ZIMAGE}
 tag=refs/tags/android-12.1.0_r22
@@ -21,8 +21,8 @@ for p in "${pids[@]}"; do wait "$p"; done
 printf '#pragma once\n#include <stdio.h>\n#define ALOGE(...) (printf("E: " __VA_ARGS__), printf("\\n"))\n#define ALOGW(...) (printf("W: " __VA_ARGS__), printf("\\n"))\n' > "$w/inc/log/log.h"
 printf '#pragma once\n#include <stdint.h>\nstatic inline int32_t property_get_int32(const char*, int32_t d) { return d; }\n' > "$w/inc/cutils/properties.h"
 [[ -z ${NEED_CDEFS:-} ]] || printf '#pragma once\n#ifdef __cplusplus\n#define __BEGIN_DECLS extern "C" {\n#define __END_DECLS }\n#else\n#define __BEGIN_DECLS\n#define __END_DECLS\n#endif\n' > "$w/inc/sys/cdefs.h"
-for f in "$w"/ta/*.c; do ${CC:-arm-linux-gnueabihf-gcc} -O2 -w -D_GNU_SOURCE -I"$w/inc" -I"$w/ta" -c "$f" -o "${f%.c}.o"; done
-${CXX:-arm-linux-gnueabihf-g++} -std=c++17 -O2 -w -static -pthread -I"$w/inc" -DCARD_NAME='"Loopback"' \
+for f in "$w"/ta/*.c; do $CC -O2 -w -D_GNU_SOURCE -I"$w/inc" -I"$w/ta" -c "$f" -o "${f%.c}.o"; done
+$CXX -std=c++17 -O2 -w -static -pthread -I"$w/inc" -DCARD_NAME='"Loopback"' \
   "$here/test.cpp" "$here/../audio_hw.cpp" "$w"/ta/*.o -ldl -o "$w/root/init"
 (cd "$w/root" && find . | cpio -o -H newc 2>/dev/null) > "$w/initramfs.cpio"
 timeout 90 qemu-system-arm -M virt -cpu cortex-a15 -m 512 -nographic -nic none -no-reboot -kernel "$zimage" \

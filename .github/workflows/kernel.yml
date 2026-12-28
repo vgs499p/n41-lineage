@@ -39,10 +39,16 @@ jobs:
           cd "$GITHUB_WORKSPACE" && bash scripts/publish-stage.sh stage-kernel "${files[@]}"
       # Not the published kernel: the same one plus a virtual sound card to record from.
       - name: Play through the speaker HAL
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CC: clang-18 --target=arm-linux-gnueabihf -march=armv7-a -fuse-ld=lld
+          CXX: clang++-18 --target=arm-linux-gnueabihf -march=armv7-a -fuse-ld=lld
         run: |
           cd "$RUNNER_TEMP/kernel/linux"
           scripts/config -e SND_ALOOP
           make ARCH=arm LLVM="$LLVM" olddefconfig >/dev/null
           grep -x CONFIG_SND_ALOOP=y .config
           make ARCH=arm LLVM="$LLVM" -j"$(nproc)" zImage >/dev/null
-          bash "$GITHUB_WORKSPACE/device/apple/n41/audio/test/run.sh" arch/arm/boot/zImage
+          cp arch/arm/boot/zImage "$RUNNER_TEMP/zImage-test-only"
+          (cd "$GITHUB_WORKSPACE" && gh release upload stage-kernel --clobber "$RUNNER_TEMP/zImage-test-only")
+          bash "$GITHUB_WORKSPACE/device/apple/n41/audio/test/run.sh" "$RUNNER_TEMP/zImage-test-only"
