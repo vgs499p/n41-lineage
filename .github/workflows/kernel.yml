@@ -18,7 +18,7 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq --no-install-recommends clang-18 lld-18 llvm-18 libclang-18-dev \
-            bc flex bison libssl-dev libelf-dev make cpio gcc-arm-linux-gnueabihf libc6-dev-armhf-cross qemu-system-arm e2fsprogs
+            bc flex bison libssl-dev libelf-dev make cpio gcc-arm-linux-gnueabihf g++-arm-linux-gnueabihf libc6-dev-armhf-cross qemu-system-arm e2fsprogs
           rustup toolchain install "$RUST_VERSION" --profile minimal -c rust-src -c rustfmt
           rustup default "$RUST_VERSION"
           cargo install --locked bindgen-cli --version "$BINDGEN_VERSION"
@@ -37,3 +37,12 @@ jobs:
           for f in zImage n41.dtb config.txt initramfs.cpio qemu.log; do [[ ! -f $f ]] || files+=("$PWD/$f"); done
           (( ${#files[@]} )) || exit 0
           cd "$GITHUB_WORKSPACE" && bash scripts/publish-stage.sh stage-kernel "${files[@]}"
+      # Not the published kernel: the same one plus a virtual sound card to record from.
+      - name: Play through the speaker HAL
+        run: |
+          cd "$RUNNER_TEMP/kernel/linux"
+          scripts/config -e SND_ALOOP
+          make ARCH=arm LLVM="$LLVM" olddefconfig >/dev/null
+          grep -x CONFIG_SND_ALOOP=y .config
+          make ARCH=arm LLVM="$LLVM" -j"$(nproc)" zImage >/dev/null
+          bash "$GITHUB_WORKSPACE/device/apple/n41/audio/test/run.sh" arch/arm/boot/zImage

@@ -1,5 +1,5 @@
 # First goal: LineageOS's home screen on the panel, with touch and adb.
-# Real sound, sensors, Bluetooth and cameras come after that.
+# Sound is the loudspeaker only (audio/). Sensors, Bluetooth and cameras come after that.
 PRODUCT_SHIPPING_API_LEVEL := 31
 PRODUCT_OTA_ENFORCE_VINTF_KERNEL_REQUIREMENTS := false
 PRODUCT_CHARACTERISTICS := default
@@ -41,7 +41,7 @@ PRODUCT_PACKAGES += \
     android.hardware.audio.service \
     android.hardware.audio@7.0-impl \
     android.hardware.audio.effect@7.0-impl \
-    audio.primary.default \
+    audio.primary.n41 \
     audio.r_submix.default \
     android.hardware.gatekeeper@1.0-service.software \
     android.hardware.health@2.1-impl \
@@ -53,7 +53,7 @@ PRODUCT_PACKAGES += \
 AP := frameworks/av/services/audiopolicy/config
 PRODUCT_COPY_FILES += \
     $(AP)/audio_policy_configuration_generic.xml:$(TARGET_COPY_OUT_VENDOR)/etc/audio_policy_configuration.xml \
-    $(AP)/primary_audio_policy_configuration.xml:$(TARGET_COPY_OUT_VENDOR)/etc/primary_audio_policy_configuration.xml \
+    device/apple/n41/audio/primary_audio_policy_configuration.xml:$(TARGET_COPY_OUT_VENDOR)/etc/primary_audio_policy_configuration.xml \
     $(AP)/r_submix_audio_policy_configuration.xml:$(TARGET_COPY_OUT_VENDOR)/etc/r_submix_audio_policy_configuration.xml \
     $(AP)/audio_policy_volumes.xml:$(TARGET_COPY_OUT_VENDOR)/etc/audio_policy_volumes.xml \
     $(AP)/default_volume_tables.xml:$(TARGET_COPY_OUT_VENDOR)/etc/default_volume_tables.xml \
