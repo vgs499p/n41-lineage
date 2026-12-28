@@ -1,5 +1,5 @@
 # First goal: LineageOS's home screen on the panel, with touch and adb.
-# Wi-Fi, real sound, sensors, Bluetooth and cameras come after that.
+# Real sound, sensors, Bluetooth and cameras come after that.
 PRODUCT_SHIPPING_API_LEVEL := 31
 PRODUCT_OTA_ENFORCE_VINTF_KERNEL_REQUIREMENTS := false
 PRODUCT_CHARACTERISTICS := default
@@ -66,6 +66,19 @@ PRODUCT_COPY_FILES += \
     device/apple/n41/etc/ueventd.rc:$(TARGET_COPY_OUT_VENDOR)/ueventd.rc \
     device/apple/n41/etc/firmware-goes-here:$(TARGET_COPY_OUT_VENDOR)/firmware/README \
     frameworks/native/data/etc/android.hardware.touchscreen.multitouch.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.touchscreen.multitouch.xml
+
+# Wi-Fi
+PRODUCT_PACKAGES += \
+    android.hardware.wifi@1.0-service \
+    wificond \
+    wpa_supplicant
+
+PRODUCT_COPY_FILES += \
+    external/wpa_supplicant_8/wpa_supplicant/wpa_supplicant_template.conf:$(TARGET_COPY_OUT_VENDOR)/etc/wifi/wpa_supplicant.conf \
+    device/apple/n41/wifi/wpa_supplicant_overlay.conf:$(TARGET_COPY_OUT_VENDOR)/etc/wifi/wpa_supplicant_overlay.conf \
+    frameworks/native/data/etc/android.hardware.wifi.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.wifi.xml
+
+PRODUCT_VENDOR_PROPERTIES += wifi.interface=wlan0
 
 # Bring-up only: adb without a confirmation on a screen that may not work yet.
 # Remove before anyone else runs this.

@@ -44,7 +44,8 @@ SELinux is permissive and adb needs no confirmation: bring-up settings, not for 
 
 ## What to expect
 
-Aim of the first boot: home screen, touch, adb. After that Wi-Fi, sound, sensors, Bluetooth and
+Aim of the first boot: home screen, touch, adb. Wi-Fi is written
+(`device/apple/n41/wifi/`) but untested on the phone. After that sound, sensors, Bluetooth and
 cameras. Orchard's kernel has no cellular, microphone, vibration or sleep on this phone yet, so
 Android will not have them either.
 

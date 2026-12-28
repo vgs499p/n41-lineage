@@ -37,4 +37,13 @@ TARGET_USES_HWC2 := true
 # The SGX543's Mesa is built on its own (mesa/) and copied in
 BUILD_BROKEN_ELF_PREBUILT_PRODUCT_COPY_FILES := true
 
+# Wi-Fi: BCM4334 with mainline's brcmfmac (wifi/). BOARD_WLAN_DEVICE stays unset: it
+# only picks a chip maker's HAL, and the default one makes the Wi-Fi service refuse to start.
+LIB_WIFI_HAL := libwifi-hal-n41
+WPA_SUPPLICANT_VERSION := VER_0_8_X
+BOARD_WPA_SUPPLICANT_DRIVER := NL80211
+BOARD_WPA_SUPPLICANT_PRIVATE_LIB := lib_driver_cmd_n41
+# No hotspot yet
+WIFI_HIDL_FEATURE_DISABLE_AP := true
+
 MALLOC_SVELTE := true

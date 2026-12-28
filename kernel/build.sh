@@ -13,9 +13,18 @@ if [[ ! -d $src/.git ]]; then
 fi
 for p in "$here"/patches/*.patch; do [[ -e $p ]] && git -C "$src" apply --index "$p"; done
 
+# The rules on Wi-Fi channels per country. cfg80211 asks for them before /vendor is there and
+# not again, so they go into the kernel (signed by their maintainer, checked by cfg80211).
+mkdir -p "$out/firmware"
+for f in regulatory.db regulatory.db.p7s; do
+  curl -fsSL --retry 3 -o "$out/firmware/$f" "$REGDB_REPO/plain/$f?h=$REGDB_TAG"
+done
+(cd "$out/firmware" && printf '%s  %s\n' "$REGDB_SHA256" regulatory.db "$REGDB_SIG_SHA256" regulatory.db.p7s | sha256sum -c)
+
 "${mk[@]}" rustavailable
 "${mk[@]}" orchard_applearmv7_defconfig
 "$src/scripts/kconfig/merge_config.sh" -m -O "$src" "$src/.config" "$here/android.config"
+"$src/scripts/config" --file "$src/.config" --set-str EXTRA_FIRMWARE_DIR "$out/firmware"
 "${mk[@]}" olddefconfig
 
 # Kconfig drops options silently; name every one that did not survive.
