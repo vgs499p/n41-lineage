@@ -4,7 +4,7 @@ name: 1 Kernel
 on:
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write   # publishes the stage
 jobs:
   kernel:
     runs-on: ubuntu-24.04
@@ -29,15 +29,11 @@ jobs:
           make -C "$RUNNER_TEMP/kernel/linux" ARCH=arm LLVM="$LLVM" headers_install INSTALL_HDR_PATH="$RUNNER_TEMP/uapi" >/dev/null
           UAPI="$RUNNER_TEMP/uapi/include" LOG="$RUNNER_TEMP/kernel/qemu.log" \
             bash initramfs/test.sh "$RUNNER_TEMP/kernel/zImage" "$RUNNER_TEMP/kernel/initramfs.cpio"
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: kernel
-          path: |
-            ${{ runner.temp }}/kernel/zImage
-            ${{ runner.temp }}/kernel/n41.dtb
-            ${{ runner.temp }}/kernel/config.txt
-            ${{ runner.temp }}/kernel/initramfs.cpio
-            ${{ runner.temp }}/kernel/qemu.log
-          if-no-files-found: ignore
-          retention-days: 30
+      - if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd "$RUNNER_TEMP/kernel"; files=()
+          for f in zImage n41.dtb config.txt initramfs.cpio qemu.log; do [[ ! -f $f ]] || files+=("$PWD/$f"); done
+          (( ${#files[@]} )) || exit 0
+          cd "$GITHUB_WORKSPACE" && bash scripts/publish-stage.sh stage-kernel "${files[@]}"

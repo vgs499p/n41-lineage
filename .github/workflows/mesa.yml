@@ -4,7 +4,7 @@ name: 2 Mesa
 on:
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write   # publishes the stage
 jobs:
   mesa:
     runs-on: ubuntu-24.04
@@ -18,12 +18,8 @@ jobs:
           "$RUNNER_TEMP/venv/bin/pip" install -q meson mako pyyaml packaging
           echo "$RUNNER_TEMP/venv/bin" >> "$GITHUB_PATH"
       - run: bash mesa/build.sh "$RUNNER_TEMP/mesa"
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: mesa
-          path: |
-            ${{ runner.temp }}/mesa/vendor
-            ${{ runner.temp }}/mesa/build/meson-logs
-          if-no-files-found: ignore
-          retention-days: 30
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tar -C "$RUNNER_TEMP/mesa" -czf "$RUNNER_TEMP/mesa.tar.gz" vendor
+          bash scripts/publish-stage.sh stage-mesa "$RUNNER_TEMP/mesa.tar.gz"

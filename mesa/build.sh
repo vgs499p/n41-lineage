@@ -19,7 +19,7 @@ cat > cross.ini <<X
 [binaries]
 ar = '$bin/llvm-ar'
 c = ['$bin/armv7a-linux-androideabi32-clang']
-cpp = ['$bin/armv7a-linux-androideabi32-clang++', '-static-libstdc++']
+cpp = ['$bin/armv7a-linux-androideabi32-clang++']
 c_ld = 'lld'
 cpp_ld = 'lld'
 strip = '$bin/llvm-strip'
@@ -27,6 +27,7 @@ pkg-config = '/bin/false'
 [built-in options]
 c_args = ['-mcpu=cortex-a15', '-mfpu=neon-vfpv4']
 cpp_args = ['-mcpu=cortex-a15', '-mfpu=neon-vfpv4']
+cpp_link_args = ['-static-libstdc++']
 [host_machine]
 system = 'android'
 cpu_family = 'arm'

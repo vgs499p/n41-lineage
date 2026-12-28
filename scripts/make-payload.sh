@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # make-payload.sh KERNEL_DIR FIRMWARE_DIR M1N1 [ROOT]: runs on your computer, not in CI.
-# KERNEL_DIR    the unpacked artifact of "1 Kernel"
+# KERNEL_DIR    the files of the release stage-kernel
 # FIRMWARE_DIR  a copy of the phone's /lib/firmware, with apple/ and brcm/
 # M1N1          the m1n1 that starts Linux on this phone today
 # ROOT          the Linux partition: a device or PARTUUID=... (default /dev/applesftl0p4)

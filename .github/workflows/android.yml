@@ -12,9 +12,6 @@ on:
         type: choice
         options: [check, parts, images]
         default: check
-      mesa_run:
-        description: Run id of the "2 Mesa" run to use
-        required: true
       max_stages:
         description: Give up after this many jobs
         default: "6"
@@ -26,7 +23,7 @@ on:
         default: ""
 permissions:
   contents: write   # temporary state releases
-  actions: write    # start the next job, read the Mesa run
+  actions: write    # start the next job
 concurrency:
   group: android-${{ inputs.goal }}
   cancel-in-progress: false
@@ -40,7 +37,6 @@ jobs:
       DEVICE: n41
       LUNCH_TARGET: lineage_n41-userdebug
       GOAL: ${{ inputs.goal }}
-      MESA_RUN: ${{ inputs.mesa_run }}
       MAX_STAGES: ${{ inputs.max_stages }}
       STAGE: ${{ inputs.stage }}
       STATE_TAG: ${{ inputs.state_tag }}
@@ -64,12 +60,7 @@ jobs:
           esac >> "$GITHUB_ENV"
       - uses: actions/checkout@v4
       - run: grep -v '^#' versions.env >> "$GITHUB_ENV"
-      - uses: actions/download-artifact@v4
-        with:
-          name: mesa
-          run-id: ${{ inputs.mesa_run }}
-          github-token: ${{ github.token }}
-          path: mesa-out
+      - run: mkdir mesa-out && gh release download stage-mesa -p mesa.tar.gz -O - | tar -xz -C mesa-out
       - run: bash scripts/install-deps.sh
       - run: bash scripts/prepare-disk.sh
       - run: bash scripts/state.sh meta
@@ -108,22 +99,11 @@ jobs:
             zstd -q -T0 -12 --rm $i.img
           done
           sha256sum *.zst | tee SHA256SUMS
-      - uses: actions/upload-artifact@v4
-        if: steps.build.outputs.result == 'done' && inputs.goal == 'images'
-        with:
-          name: images
-          path: images
-          compression-level: 0
-          retention-days: 30
+      - if: steps.build.outputs.result == 'done' && inputs.goal == 'images'
+        run: bash scripts/publish-stage.sh stage-images images/*
       - name: Delete the state of the job before
         if: success() && inputs.state_tag != ''
         run: gh release delete "$STATE_TAG" --cleanup-tag -y
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: logs-${{ inputs.stage }}
-          path: |
-            /build/src/out/error.log
-            /build/src/out/soong/soong.*.variables
-          if-no-files-found: ignore
-          retention-days: 7
+      - name: Show the errors
+        if: failure()
+        run: tail -n 300 "$OUT_DIR/error.log" || true

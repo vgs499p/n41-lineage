@@ -14,11 +14,12 @@ for `arm`, and its SurfaceFlinger still composes with OpenGL ES.
 |---|---|---|
 | 1 Kernel | zImage, device tree, first stage; starts them in QEMU | nothing |
 | 2 Mesa | the OpenGL ES driver, with the NDK | nothing |
-| 3 Android, `check` | only reads the makefiles | a run id of 2 |
-| 3 Android, `parts` | the pieces this port changes | a run id of 2 |
-| 3 Android, `images` | system.img and vendor.img, over several jobs | a run id of 2 |
+| 3 Android, `check` | only reads the makefiles | 2 finished |
+| 3 Android, `parts` | the pieces this port changes | 2 finished |
+| 3 Android, `images` | system.img and vendor.img, over several jobs | 2 finished |
 
-No Apple file goes into the repository or into an artifact.
+Each stage leaves its result in a prerelease (`stage-kernel`, `stage-mesa`, `stage-images`).
+No Apple file goes into the repository or into a release.
 
 ## How it starts
 
