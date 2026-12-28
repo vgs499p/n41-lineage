@@ -1,0 +1,12 @@
+package { default_applicable_licenses: ["Android-Apache-2.0"] }
+
+// Found by its name: sensors.<ro.hardware>
+cc_library_shared {
+    name: "sensors.n41",
+    relative_install_path: "hw",
+    vendor: true,
+    cflags: ["-Wall", "-Wextra", "-Werror", "-Wno-unused-parameter"],
+    srcs: ["sensors.cpp"],
+    header_libs: ["libhardware_headers"],
+    shared_libs: ["liblog"],
+}

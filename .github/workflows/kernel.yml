@@ -37,18 +37,24 @@ jobs:
           for f in zImage n41.dtb config.txt initramfs.cpio qemu.log; do [[ ! -f $f ]] || files+=("$PWD/$f"); done
           (( ${#files[@]} )) || exit 0
           cd "$GITHUB_WORKSPACE" && bash scripts/publish-stage.sh stage-kernel "${files[@]}"
-      # Not the published kernel: the same one plus a virtual sound card to record from.
-      - name: Play through the speaker HAL
+      # Not the published kernel: the same one plus a virtual sound card to record from and
+      # an I2C bus with made-up chips.
+      - name: Try the sound and sensor HALs
         env:
           GH_TOKEN: ${{ github.token }}
           CC: clang-18 --target=arm-linux-gnueabihf -march=armv7-a -fuse-ld=lld
           CXX: clang++-18 --target=arm-linux-gnueabihf -march=armv7-a -fuse-ld=lld
         run: |
           cd "$RUNNER_TEMP/kernel/linux"
-          scripts/config -e SND_ALOOP
+          sed -i '/^config I2C_STUB/,/^config /{/depends on m$/d}' drivers/i2c/Kconfig
+          scripts/config -e SND_ALOOP -e I2C_STUB
           make ARCH=arm LLVM="$LLVM" olddefconfig >/dev/null
-          grep -x CONFIG_SND_ALOOP=y .config
+          grep -x CONFIG_SND_ALOOP=y .config; grep -x CONFIG_I2C_STUB=y .config
           make ARCH=arm LLVM="$LLVM" -j"$(nproc)" zImage >/dev/null
           cp arch/arm/boot/zImage "$RUNNER_TEMP/zImage-test-only"
           (cd "$GITHUB_WORKSPACE" && gh release upload stage-kernel --clobber "$RUNNER_TEMP/zImage-test-only")
-          bash "$GITHUB_WORKSPACE/device/apple/n41/audio/test/run.sh" "$RUNNER_TEMP/zImage-test-only"
+          failed=0
+          for hal in audio sensors; do
+            bash "$GITHUB_WORKSPACE/device/apple/n41/$hal/test/run.sh" "$RUNNER_TEMP/zImage-test-only" || failed=1
+          done
+          exit $failed

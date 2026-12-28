@@ -1,5 +1,5 @@
 # First goal: LineageOS's home screen on the panel, with touch and adb.
-# Sound is the loudspeaker only (audio/). Sensors, Bluetooth and cameras come after that.
+# Sound is the loudspeaker only (audio/). Bluetooth and cameras come after that.
 PRODUCT_SHIPPING_API_LEVEL := 31
 PRODUCT_OTA_ENFORCE_VINTF_KERNEL_REQUIREMENTS := false
 PRODUCT_CHARACTERISTICS := default
@@ -79,6 +79,16 @@ PRODUCT_COPY_FILES += \
     frameworks/native/data/etc/android.hardware.wifi.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.wifi.xml
 
 PRODUCT_VENDOR_PROPERTIES += wifi.interface=wlan0
+
+# Motion sensors (sensors/)
+PRODUCT_PACKAGES += \
+    android.hardware.sensors@1.0-impl \
+    android.hardware.sensors@1.0-service \
+    sensors.n41
+
+PRODUCT_COPY_FILES += \
+    frameworks/native/data/etc/android.hardware.sensor.accelerometer.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.sensor.accelerometer.xml \
+    frameworks/native/data/etc/android.hardware.sensor.gyroscope.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.sensor.gyroscope.xml
 
 # Bring-up only: adb without a confirmation on a screen that may not work yet.
 # Remove before anyone else runs this.

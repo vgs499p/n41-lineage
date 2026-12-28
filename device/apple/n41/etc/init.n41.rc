@@ -12,6 +12,11 @@ on fs
 on late-fs
     mount_all /vendor/etc/fstab.n41 --late
 
+on post-fs
+    # The timers that read the motion sensors (sensors/sensors.cpp)
+    mkdir /config/iio/triggers/hrtimer/n41-accel
+    mkdir /config/iio/triggers/hrtimer/n41-gyro
+
 on post-fs-data
     # /data is a folder the first stage made, not a file system made by Android
     restorecon /data
