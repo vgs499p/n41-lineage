@@ -1,0 +1,54 @@
+# LineageOS 19.1 (Android 12L, Go) for the iPhone 5 (iPhone5,1, N41)
+
+An attempt at Android on Apple's A6, on top of [Orchard Linux](https://orchardlinux.org/)'s
+kernel and SGX543 Mesa driver. **It has never run on a phone.**
+
+## Why this version
+
+1 GB of RAM and a 32-bit CPU with OpenGL ES 2.0 only. Android 12L is small enough, still builds
+for `arm`, and its SurfaceFlinger still composes with OpenGL ES.
+
+## Stages (GitHub Actions, all started by hand)
+
+| Workflow | Makes | Needs |
+|---|---|---|
+| 1 Kernel | zImage, device tree, first stage; starts them in QEMU | nothing |
+| 2 Mesa | the OpenGL ES driver, with the NDK | nothing |
+| 3 Android, `check` | only reads the makefiles | a run id of 2 |
+| 3 Android, `parts` | the pieces this port changes | a run id of 2 |
+| 3 Android, `images` | system.img and vendor.img, over several jobs | a run id of 2 |
+
+No Apple file goes into the repository or into an artifact.
+
+## How it starts
+
+`orchard run` loads m1n1, then the kernel with `initramfs/init.c` as first stage. That mounts the
+Linux partition and takes everything from one folder on it, beside an installed Linux:
+
+    /android/system.img   /android/vendor.img   /android/data/   /android/firmware/
+
+`firmware/` is a copy of the phone's own `/lib/firmware` (the folders `apple` and `brcm`), as
+Orchard's installer put it there. `scripts/make-payload.sh` adds the same folder to the
+initramfs, for the drivers that start before the partition is mounted.
+
+If the first stage fails, it says why on the screen and restarts the phone after a minute.
+SELinux is permissive and adb needs no confirmation: bring-up settings, not for daily use.
+
+## What to expect
+
+Aim of the first boot: home screen, touch, adb. After that Wi-Fi, sound, sensors, Bluetooth and
+cameras. Orchard's kernel has no cellular, microphone, vibration or sleep on this phone yet, so
+Android will not have them either.
+
+Known risks, in the order they are met:
+
+1. Linux 7.4 only has the Rust binder driver; nobody is known to have run it on 32-bit ARM.
+2. Mesa's `sgx` driver has not been built for Android before.
+3. Android's `bpfloader` must accept a kernel far newer than it knows.
+4. Memory.
+
+## Changes to upstream code
+
+- `mesa/patches`: share RGBA buffers between processes; look for the firmware in `/vendor`
+- `patches/external/minigbm`: allocate buffers from the `apple_sgx` kernel driver
+- `patches/external/drm_hwcomposer`: accept a display without premultiplied blending

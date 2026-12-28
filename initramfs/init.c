@@ -1,0 +1,242 @@
+/* The first stage: what Android's own first_stage_init does, but for images that are
+ * files on the Linux partition instead of partitions of their own (the N41's flash has
+ * one Linux root, next to iOS). Then Android's init goes on with selinux_setup.
+ *
+ * Kernel command line:
+ *   n41.root=/dev/applesftl0p4   the ext4 partition (or PARTUUID=..., as devtmpfs has no
+ *                                by-partuuid links it is looked up in sysfs)
+ *   n41.dir=/android             folder on it with system.img, vendor.img, firmware/ and data/
+ */
+#define _GNU_SOURCE
+#include <dirent.h>
+#include <errno.h>
+#include <fcntl.h>
+#include <grp.h>
+#include <linux/loop.h>
+#include <stdarg.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <strings.h>
+#include <sys/ioctl.h>
+#include <sys/mount.h>
+#include <sys/reboot.h>
+#include <sys/stat.h>
+#include <sys/sysmacros.h>
+#include <time.h>
+#include <unistd.h>
+
+#define AID_READPROC 3009
+#define SEC (MS_NOEXEC | MS_NOSUID | MS_NODEV)
+
+static int kmsg = -1;
+
+static void say(const char *fmt, ...)
+{
+	char b[512];
+	va_list ap;
+	int n = snprintf(b, sizeof(b), "<3>n41-init: ");
+
+	va_start(ap, fmt);
+	vsnprintf(b + n, sizeof(b) - n, fmt, ap);
+	va_end(ap);
+	if (kmsg >= 0 && write(kmsg, b, strlen(b)) < 0)
+		return;
+}
+
+/* The reason stays on the screen for a while; then the phone goes back to iOS. */
+static void __attribute__((noreturn)) die(const char *what)
+{
+	say("%s: %s. Restarting in 60 s\n", what, strerror(errno));
+	sleep(60);
+	reboot(RB_AUTOBOOT);
+	for (;;)
+		pause();
+}
+
+static void mnt(const char *src, const char *dst, const char *type, unsigned long fl, const char *opt)
+{
+	if (mount(src, dst, type, fl, opt))
+		die(dst);
+}
+
+static void node(const char *path, mode_t mode, int maj, int min)
+{
+	if (mknod(path, S_IFCHR | mode, makedev(maj, min)) && errno != EEXIST)
+		die(path);
+}
+
+static void arg(const char *cmdline, const char *key, char *out, size_t size)
+{
+	const char *p = cmdline;
+	size_t k = strlen(key);
+
+	while ((p = strstr(p, key))) {
+		if (p == cmdline || p[-1] == ' ') {
+			size_t n = strcspn(p + k, " \n");
+
+			if (n >= size)
+				n = size - 1;
+			memcpy(out, p + k, n);
+			out[n] = 0;
+			return;
+		}
+		p += k;
+	}
+}
+
+/* PARTUUID=... -> /dev/NAME, from sysfs. 1 if found. */
+static int by_partuuid(const char *uuid, char *dev, size_t size)
+{
+	DIR *d = opendir("/sys/class/block");
+	struct dirent *e;
+	int found = 0;
+
+	while (d && !found && (e = readdir(d))) {
+		char p[320], line[128];
+		FILE *f;
+
+		snprintf(p, sizeof(p), "/sys/class/block/%s/uevent", e->d_name);
+		f = fopen(p, "re");
+		while (f && fgets(line, sizeof(line), f)) {
+			line[strcspn(line, "\n")] = 0;
+			if (!strncmp(line, "PARTUUID=", 9) && !strcasecmp(line + 9, uuid)) {
+				snprintf(dev, size, "/dev/%s", e->d_name);
+				found = 1;
+			}
+		}
+		if (f)
+			fclose(f);
+	}
+	if (d)
+		closedir(d);
+	return found;
+}
+
+static void loop_mount(int n, const char *dir, const char *image, const char *dst)
+{
+	char dev[32], file[256];
+	struct loop_info64 info = { .lo_flags = LO_FLAGS_READ_ONLY | LO_FLAGS_AUTOCLEAR };
+	int ffd, lfd;
+
+	snprintf(file, sizeof(file), "/host%s/%s", dir, image);
+	snprintf(dev, sizeof(dev), "/dev/loop%d", n);
+	if ((ffd = open(file, O_RDONLY | O_CLOEXEC)) < 0)
+		die(file);
+	if ((lfd = open(dev, O_RDONLY | O_CLOEXEC)) < 0 || ioctl(lfd, LOOP_SET_FD, ffd) ||
+	    ioctl(lfd, LOOP_SET_STATUS64, &info))
+		die(dev);
+	mnt(dev, dst, "ext4", MS_RDONLY, NULL);
+	close(lfd);
+	close(ffd);
+	say("%s on %s\n", file, dst);
+}
+
+int main(void)
+{
+	static char cmdline[4096];
+	char root[128] = "/dev/applesftl0p4", dir[128] = "/android", dev[300], path[256], t[32];
+	gid_t groups[] = { AID_READPROC };
+	struct timespec now;
+	struct stat st;
+	int fd, i;
+
+	clock_gettime(CLOCK_BOOTTIME, &now);
+	umask(0);
+	mkdir("/dev", 0755);
+	mkdir("/proc", 0755);
+	mkdir("/sys", 0755);
+	mkdir("/host", 0755);
+	mkdir("/system", 0755);
+	mount("devtmpfs", "/dev", "devtmpfs", MS_NOSUID, "mode=0755");
+	kmsg = open("/dev/kmsg", O_WRONLY | O_CLOEXEC);
+	mnt("proc", "/proc", "proc", 0, NULL);
+	mnt("sysfs", "/sys", "sysfs", 0, NULL);
+
+	fd = open("/proc/cmdline", O_RDONLY | O_CLOEXEC);
+	if (fd < 0 || read(fd, cmdline, sizeof(cmdline) - 1) < 0)
+		die("/proc/cmdline");
+	close(fd);
+	arg(cmdline, "n41.root=", root, sizeof(root));
+	arg(cmdline, "n41.dir=", dir, sizeof(dir));
+
+	/* The flash's maps take a few seconds to load. */
+	for (i = 0; i < 300; i++) {
+		int have = 1;
+
+		if (!strncmp(root, "PARTUUID=", 9))
+			have = by_partuuid(root + 9, dev, sizeof(dev));
+		else
+			snprintf(dev, sizeof(dev), "%s", root);
+		if (have && !stat(dev, &st) && S_ISBLK(st.st_mode))
+			break;
+		usleep(100000);
+	}
+	if (i == 300) {
+		errno = ENODEV;
+		die(root);
+	}
+	mnt(dev, "/host", "ext4", MS_NOATIME, NULL);
+	say("%s on /host\n", dev);
+
+	loop_mount(0, dir, "system.img", "/system");
+	loop_mount(1, dir, "vendor.img", "/system/vendor");
+	/* Apple's files, which every process that draws reads: the user's own copy */
+	snprintf(path, sizeof(path), "/host%s/firmware", dir);
+	if (!stat(path, &st))
+		mnt(path, "/system/vendor/firmware", NULL, MS_BIND, NULL);
+	else
+		say("no %s: no GPU\n", path);
+
+	snprintf(path, sizeof(path), "/host%s/data", dir);
+	if (mkdir(path, 0771) && errno != EEXIST)
+		die(path);
+	mnt(path, "/system/data", NULL, MS_BIND, NULL);
+	mnt(NULL, "/system/data", NULL, MS_BIND | MS_REMOUNT | MS_NOSUID | MS_NODEV | MS_NOATIME, NULL);
+
+	/* The images are the root from here. /host stays mounted out of sight. */
+	umount2("/proc", MNT_DETACH);
+	umount2("/sys", MNT_DETACH);
+	umount2("/dev", MNT_DETACH);
+	if (chdir("/system") || mount(".", "/", NULL, MS_MOVE, NULL) || chroot(".") || chdir("/"))
+		die("switch root");
+
+	/* As FirstStageMain() in system/core/init/first_stage_init.cpp */
+	clearenv();
+	setenv("PATH", "/product/bin:/apex/com.android.runtime/bin:/apex/com.android.art/bin:"
+		       "/system_ext/bin:/system/bin:/system/xbin:/odm/bin:/vendor/bin:/vendor/xbin", 1);
+	mnt("tmpfs", "/dev", "tmpfs", MS_NOSUID, "mode=0755");
+	mkdir("/dev/pts", 0755);
+	mkdir("/dev/socket", 0755);
+	mkdir("/dev/dm-user", 0755);
+	mnt("devpts", "/dev/pts", "devpts", 0, NULL);
+	mnt("proc", "/proc", "proc", 0, "hidepid=2,gid=3009");
+	chmod("/proc/cmdline", 0440);
+	chmod("/proc/bootconfig", 0440);
+	setgroups(1, groups);
+	mnt("sysfs", "/sys", "sysfs", 0, NULL);
+	mnt("selinuxfs", "/sys/fs/selinux", "selinuxfs", 0, NULL);
+	node("/dev/kmsg", 0600, 1, 11);
+	node("/dev/kmsg_debug", 0622, 1, 11);
+	node("/dev/random", 0666, 1, 8);
+	node("/dev/urandom", 0666, 1, 9);
+	node("/dev/ptmx", 0666, 5, 2);
+	node("/dev/null", 0666, 1, 3);
+	mnt("tmpfs", "/mnt", "tmpfs", SEC, "mode=0755,uid=0,gid=1000");
+	mkdir("/mnt/vendor", 0755);
+	mkdir("/mnt/product", 0755);
+	mnt("tmpfs", "/debug_ramdisk", "tmpfs", SEC, "mode=0755,uid=0,gid=0");
+	mnt("tmpfs", "/second_stage_resources", "tmpfs", SEC, "mode=0755,uid=0,gid=0");
+
+	snprintf(t, sizeof(t), "%lld", (long long)now.tv_sec * 1000000000LL + now.tv_nsec);
+	setenv("FIRST_STAGE_STARTED_AT", t, 1);
+
+	fd = open("/dev/null", O_RDWR);
+	dup2(fd, 0);
+	fd = open("/dev/kmsg", O_WRONLY | O_CLOEXEC);
+	dup2(fd, 1);
+	dup2(fd, 2);
+	say("starting Android\n");
+	execl("/system/bin/init", "/system/bin/init", "selinux_setup", (char *)NULL);
+	die("/system/bin/init");
+}

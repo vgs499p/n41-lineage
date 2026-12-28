@@ -1,0 +1,7 @@
+*.img
+*.cpio
+*.fw
+*.pds
+*.hcd
+/out/
+.DS_Store

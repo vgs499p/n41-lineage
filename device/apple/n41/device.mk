@@ -1,0 +1,74 @@
+# First goal: LineageOS's home screen on the panel, with touch and adb.
+# Wi-Fi, real sound, sensors, Bluetooth and cameras come after that.
+PRODUCT_SHIPPING_API_LEVEL := 31
+PRODUCT_OTA_ENFORCE_VINTF_KERNEL_REQUIREMENTS := false
+PRODUCT_CHARACTERISTICS := default
+PRODUCT_AAPT_CONFIG := normal
+PRODUCT_AAPT_PREF_CONFIG := xhdpi
+
+$(call inherit-product, $(SRC_TARGET_DIR)/product/emulated_storage.mk)
+
+# Graphics
+PRODUCT_PACKAGES += \
+    android.hardware.graphics.allocator@4.0-service.minigbm \
+    android.hardware.graphics.mapper@4.0-impl.minigbm \
+    android.hardware.graphics.composer@2.4-service \
+    gralloc.minigbm \
+    hwcomposer.drm_minigbm
+
+PRODUCT_COPY_FILES += \
+    $(call find-copy-subdir-files,*.so,vendor/n41-mesa/lib,$(TARGET_COPY_OUT_VENDOR)/lib)
+
+# OpenGL ES 2.0 is all the SGX543 has. SurfaceFlinger composes into BGRA (5),
+# the only order the display reads.
+PRODUCT_VENDOR_PROPERTIES += \
+    ro.hardware.egl=mesa \
+    ro.hardware.gralloc=minigbm \
+    ro.hardware.hwcomposer=drm_minigbm \
+    ro.opengles.version=131072 \
+    ro.sf.lcd_density=320 \
+    ro.surface_flinger.default_composition_pixel_format=5 \
+    ro.surface_flinger.supports_background_blur=0 \
+    ro.surface_flinger.max_frame_buffer_acquired_buffers=3 \
+    debug.renderengine.backend=gles \
+    debug.hwui.renderer=skiagl
+
+# Mainline Linux has no ashmem
+PRODUCT_SYSTEM_PROPERTIES += sys.use_memfd=true
+
+# Services Android does not start without
+PRODUCT_PACKAGES += \
+    android.hardware.audio.service \
+    android.hardware.audio@7.0-impl \
+    android.hardware.audio.effect@7.0-impl \
+    audio.primary.default \
+    audio.r_submix.default \
+    android.hardware.gatekeeper@1.0-service.software \
+    android.hardware.health@2.1-impl \
+    android.hardware.health@2.1-service \
+    android.hardware.keymaster@4.1-service \
+    android.hardware.lights-service.example \
+    android.hardware.power-service.example
+
+AP := frameworks/av/services/audiopolicy/config
+PRODUCT_COPY_FILES += \
+    $(AP)/audio_policy_configuration_generic.xml:$(TARGET_COPY_OUT_VENDOR)/etc/audio_policy_configuration.xml \
+    $(AP)/primary_audio_policy_configuration.xml:$(TARGET_COPY_OUT_VENDOR)/etc/primary_audio_policy_configuration.xml \
+    $(AP)/r_submix_audio_policy_configuration.xml:$(TARGET_COPY_OUT_VENDOR)/etc/r_submix_audio_policy_configuration.xml \
+    $(AP)/audio_policy_volumes.xml:$(TARGET_COPY_OUT_VENDOR)/etc/audio_policy_volumes.xml \
+    $(AP)/default_volume_tables.xml:$(TARGET_COPY_OUT_VENDOR)/etc/default_volume_tables.xml \
+    $(AP)/surround_sound_configuration_5_0.xml:$(TARGET_COPY_OUT_VENDOR)/etc/surround_sound_configuration_5_0.xml \
+    frameworks/av/media/libeffects/data/audio_effects.xml:$(TARGET_COPY_OUT_VENDOR)/etc/audio_effects.xml
+
+PRODUCT_COPY_FILES += \
+    device/apple/n41/etc/init.n41.rc:$(TARGET_COPY_OUT_VENDOR)/etc/init/hw/init.n41.rc \
+    device/apple/n41/etc/fstab.n41:$(TARGET_COPY_OUT_VENDOR)/etc/fstab.n41 \
+    device/apple/n41/etc/ueventd.rc:$(TARGET_COPY_OUT_VENDOR)/ueventd.rc \
+    device/apple/n41/etc/firmware-goes-here:$(TARGET_COPY_OUT_VENDOR)/firmware/README \
+    frameworks/native/data/etc/android.hardware.touchscreen.multitouch.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.touchscreen.multitouch.xml
+
+# Bring-up only: adb without a confirmation on a screen that may not work yet.
+# Remove before anyone else runs this.
+PRODUCT_SYSTEM_PROPERTIES += \
+    ro.adb.secure=0 \
+    persist.sys.usb.config=adb

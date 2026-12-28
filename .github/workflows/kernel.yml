@@ -1,0 +1,43 @@
+# Stage 1: the kernel and the first-stage initramfs. About the size of any kernel build;
+# proves that Rust and the Rust binder driver build for 32-bit ARM.
+name: 1 Kernel
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  kernel:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    env:
+      LLVM: -18
+    steps:
+      - uses: actions/checkout@v4
+      - run: grep -v "^#" versions.env >> "$GITHUB_ENV"
+      - name: Toolchain
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends clang-18 lld-18 llvm-18 libclang-18-dev \
+            bc flex bison libssl-dev libelf-dev make cpio gcc-arm-linux-gnueabihf libc6-dev-armhf-cross qemu-system-arm e2fsprogs
+          rustup toolchain install "$RUST_VERSION" --profile minimal -c rust-src -c rustfmt
+          rustup default "$RUST_VERSION"
+          cargo install --locked bindgen-cli --version "$BINDGEN_VERSION"
+      - run: bash kernel/build.sh "$RUNNER_TEMP/kernel"
+      - run: bash initramfs/build.sh "$RUNNER_TEMP/kernel"
+      - name: Start it in an emulator
+        run: |
+          make -C "$RUNNER_TEMP/kernel/linux" ARCH=arm LLVM="$LLVM" headers_install INSTALL_HDR_PATH="$RUNNER_TEMP/uapi" >/dev/null
+          UAPI="$RUNNER_TEMP/uapi/include" LOG="$RUNNER_TEMP/kernel/qemu.log" \
+            bash initramfs/test.sh "$RUNNER_TEMP/kernel/zImage" "$RUNNER_TEMP/kernel/initramfs.cpio"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: kernel
+          path: |
+            ${{ runner.temp }}/kernel/zImage
+            ${{ runner.temp }}/kernel/n41.dtb
+            ${{ runner.temp }}/kernel/config.txt
+            ${{ runner.temp }}/kernel/initramfs.cpio
+            ${{ runner.temp }}/kernel/qemu.log
+          if-no-files-found: ignore
+          retention-days: 30

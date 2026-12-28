@@ -1,0 +1,3 @@
+# /, /vendor and /data are mounted by initramfs/init.c. mount_all still has to run on this
+# file: its result is what tells init the device is not encrypted and may start the UI.
+/dev/block/zram0  none  swap  defaults  zramsize=536870912
