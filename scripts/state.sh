@@ -27,7 +27,7 @@ meta)
       echo "BUILD_NUMBER=eng.$(date -u +%Y%m%d.%H%M%S)"
     } > "$STATE_DIR/state.env"
   else
-    gh release download "$STATE_TAG" -p pinned.xml -p state.env -D "$STATE_DIR" --clobber
+    gh release download "$STATE_TAG" -p pinned.xml -p state.env -p ours.json -D "$STATE_DIR" --clobber
   fi
   cat "$STATE_DIR/state.env" >> "$GITHUB_ENV"
   cat "$STATE_DIR/state.env"
@@ -51,7 +51,7 @@ save)
   gh release create "$tag" --prerelease --target "$GITHUB_SHA" \
     --title "Temporary build state: $DEVICE stage $STAGE" \
     --notes "Intermediate CI build state. The next stage deletes it automatically."
-  gh release upload "$tag" "$STATE_DIR/pinned.xml" "$STATE_DIR/state.env"
+  gh release upload "$tag" "$STATE_DIR/pinned.xml" "$STATE_DIR/state.env" "$STATE_DIR/ours.json"
 
   export tag STATE_DIR
   # --format=posix keeps nanosecond mtimes, which ninja's up-to-date checks rely on.

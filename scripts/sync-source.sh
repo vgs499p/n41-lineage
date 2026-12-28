@@ -51,5 +51,6 @@ bash "$GITHUB_WORKSPACE/scripts/prepare-source.sh"
 echo "Normalising source mtimes"
 find "$SRC" -mindepth 1 \( -path "$SRC/.repo" -o -path "$SRC/out" \) -prune -o -print0 \
   | xargs -0 -n 4000 -P "$(nproc)" touch -h -c -d @946684800
+python3 "$GITHUB_WORKSPACE/scripts/our-mtimes.py" "$SRC" "$GITHUB_WORKSPACE/patches" "$STATE_DIR/ours.json"
 
 df -h /build

@@ -19,7 +19,7 @@ on:
         description: Internal. Leave at 1
         default: "1"
       state_tag:
-        description: Internal. Leave empty
+        description: Release with an earlier out/ to build on (state-n41-...). Empty builds all
         default: ""
 permissions:
   contents: write   # temporary state releases
@@ -101,6 +101,14 @@ jobs:
           sha256sum *.zst | tee SHA256SUMS
       - if: steps.build.outputs.result == 'done' && inputs.goal == 'images'
         run: bash scripts/publish-stage.sh stage-images images/*
+      # A later change then rebuilds only what it touches: run "images" with this state_tag.
+      - name: Keep the finished out/
+        if: steps.build.outputs.result == 'done' && inputs.goal == 'images'
+        run: |
+          rm -rf images
+          find "$SRC" -mindepth 1 -maxdepth 1 ! -name out -exec rm -rf {} +
+          bash scripts/state.sh save
+          echo "::notice::Build on this with state_tag=state-$DEVICE-$GITHUB_RUN_ID"
       - name: Delete the state of the job before
         if: success() && inputs.state_tag != ''
         run: gh release delete "$STATE_TAG" --cleanup-tag -y
