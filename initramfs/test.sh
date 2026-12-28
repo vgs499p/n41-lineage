@@ -17,7 +17,7 @@ image "$w/d" "$w/p1" 64M
 { head -c 440 /dev/zero; printf '\000\061\064\116\000\000'
   printf '\000\000\000\000\203\000\000\000\000\010\000\000\000\000\002\000'; head -c 48 /dev/zero
   printf '\125\252'; head -c $((2047 * 512)) /dev/zero; cat "$w/p1"; } > "$w/disk.img"
-timeout 100 qemu-system-arm -M virt -cpu cortex-a15 -smp 2 -m 1024 -nographic -no-reboot \
+timeout 100 qemu-system-arm -M virt -cpu cortex-a15 -smp 2 -m 1024 -nographic -nic none -no-reboot \
   -kernel "$zimage" -initrd "$initramfs" \
   -drive "file=$w/disk.img,format=raw,if=none,id=d" -device virtio-blk-device,drive=d \
   -append "console=ttyAMA0 loglevel=7 printk.devkmsg=on panic=1 root=PARTUUID=4e343100-01 n41.dir=/android" > "$w/log" 2>&1 || true
