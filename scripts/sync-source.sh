@@ -44,6 +44,12 @@ if [[ ${PRUNE_REPO:-1} == 1 ]]; then
   # The build doesn't need git history. Dropping the object store frees ~15-25 GB.
   # Side effect: `git` no longer works inside the tree (most build scripts don't care).
   rm -rf .repo/project-objects .repo/projects
+  # The image build asks repo for the exact revisions; answer with the ones recorded above.
+  cat > .repo/repo/repo <<E
+import sys
+assert sys.argv[1:] == ["manifest", "-o", "-", "-r"], sys.argv
+sys.stdout.write(open("$pinned").read())
+E
 fi
 
 bash "$GITHUB_WORKSPACE/scripts/prepare-source.sh"

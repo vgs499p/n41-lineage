@@ -48,7 +48,9 @@ restore)
 save)
   : "${OUT_DIR:?}" "${DEVICE:?}" "${STAGE:?}"
   tag="state-${DEVICE}-${GITHUB_RUN_ID}"
-  gh release create "$tag" --prerelease --target "$GITHUB_SHA" \
+  # No --target: GitHub refuses (403) a commit whose workflows differ from the present ones,
+  # which is what $GITHUB_SHA becomes as soon as a workflow is changed during a build.
+  gh release create "$tag" --prerelease \
     --title "Temporary build state: $DEVICE stage $STAGE" \
     --notes "Intermediate CI build state. The next stage deletes it automatically."
   gh release upload "$tag" "$STATE_DIR/pinned.xml" "$STATE_DIR/state.env" "$STATE_DIR/ours.json"

@@ -1,0 +1,16 @@
+name: Probe
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  probe:
+    runs-on: ubuntu-24.04
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - run: |
+          sleep 60   # the workflows on main change in the meantime
+          r=$GITHUB_REPOSITORY
+          gh release create probe-old -R "$r" --prerelease --target "$GITHUB_SHA" -n x && echo "OLD WAY: allowed" || echo "OLD WAY: refused"
+          gh release create probe-new -R "$r" --prerelease -n x && echo "NEW WAY: allowed" || echo "NEW WAY: refused"
+          for t in probe-old probe-new; do gh release delete $t -R "$r" --cleanup-tag -y || true; done
