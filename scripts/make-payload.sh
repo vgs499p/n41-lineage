@@ -17,5 +17,5 @@ for d in apple brcm; do [[ ! -d $fw/$d ]] || cp -RL "$fw/$d" "$t/lib/firmware/";
 # The kernel unpacks archives one after the other
 { cat "$k/initramfs.cpio"; (cd "$t" && find lib | LC_ALL=C sort | cpio -o -H newc -R 0:0 2>/dev/null); } > "$k/payload.cpio"
 args="androidboot.hardware=n41 androidboot.selinux=permissive androidboot.usbcontroller=36100000.usb"
-args+=" androidboot.boot_devices=none androidboot.verifiedbootstate=orange n41.root=$root"
+args+=" androidboot.boot_devices=none androidboot.verifiedbootstate=orange root=$root firmware_class.path=/vendor/firmware"
 echo "orchard run --device n41 --wait 120 --kernel '$k/zImage' --dtb '$k/n41.dtb' --initramfs '$k/payload.cpio' --m1n1 '$m1n1' --bootargs '$args'"

@@ -1,2 +1,2 @@
-The first stage mounts the phone's own firmware folder (/android/firmware on the Linux
-partition) over this one. Apple's files are not part of the build.
+The first stage mounts the Linux partition's own /lib/firmware over this folder.
+Apple's files are not part of the build.

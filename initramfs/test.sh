@@ -6,16 +6,21 @@ here=$(cd "$(dirname "$0")" && pwd); zimage=$1; initramfs=$2
 w=$(mktemp -d); trap 'rm -rf "$w"' EXIT
 # shellcheck disable=SC2086
 ${CC:-arm-linux-gnueabihf-gcc} ${UAPI:+-isystem $UAPI} -D_GNU_SOURCE -static -Os -s -Wall -o "$w/init" "$here/test-init.c"
-mkdir -p "$w"/s/{dev,proc,sys,mnt,data,vendor,debug_ramdisk,second_stage_resources,system/bin} "$w"/v/firmware "$w"/d/android/firmware
-cp "$w/init" "$w/s/system/bin/init"; touch "$w/v/marker" "$w/d/android/firmware/marker"
+mkdir -p "$w"/s/{dev,proc,sys,mnt,data,vendor,debug_ramdisk,second_stage_resources,system/bin} "$w"/v/firmware "$w"/d/android "$w"/d/usr/lib/firmware
+ln -s usr/lib "$w/d/lib"
+cp "$w/init" "$w/s/system/bin/init"; touch "$w/v/marker" "$w/d/usr/lib/firmware/marker"
 image() { rm -f "$2"; truncate -s "$3" "$2"; mke2fs -q -t ext4 -d "$1" "$2"; }
 image "$w/s" "$w/d/android/system.img" 16M
 image "$w/v" "$w/d/android/vendor.img" 8M
-image "$w/d" "$w/disk.img" 64M
+image "$w/d" "$w/p1" 64M
+# One MBR partition from sector 2048, so that it has a PARTUUID (4e343100-01)
+{ head -c 440 /dev/zero; printf '\000\061\064\116\000\000'
+  printf '\000\000\000\000\203\000\000\000\000\010\000\000\000\000\002\000'; head -c 48 /dev/zero
+  printf '\125\252'; head -c $((2047 * 512)) /dev/zero; cat "$w/p1"; } > "$w/disk.img"
 timeout 100 qemu-system-arm -M virt -cpu cortex-a15 -smp 2 -m 1024 -nographic -no-reboot \
   -kernel "$zimage" -initrd "$initramfs" \
   -drive "file=$w/disk.img,format=raw,if=none,id=d" -device virtio-blk-device,drive=d \
-  -append "console=ttyAMA0 loglevel=7 printk.devkmsg=on panic=1 n41.root=/dev/vda n41.dir=/android" > "$w/log" 2>&1 || true
+  -append "console=ttyAMA0 loglevel=7 printk.devkmsg=on panic=1 root=PARTUUID=4e343100-01 n41.dir=/android" > "$w/log" 2>&1 || true
 grep -aE 'n41-init|TEST|panic|Oops|rust' "$w/log" || tail -40 "$w/log"
 [[ -z ${LOG:-} ]] || cp "$w/log" "$LOG"
 grep -aq 'TEST RESULT PASS' "$w/log"

@@ -23,14 +23,21 @@ No Apple file goes into the repository or into a release.
 
 ## How it starts
 
-`orchard run` loads m1n1, then the kernel with `initramfs/init.c` as first stage. That mounts the
-Linux partition and takes everything from one folder on it, beside an installed Linux:
+As any system Orchard installs ([boot contract](https://github.com/OrchardLinux/orchard/blob/main/docs/boot-contract.md)):
+m1n1 reads a boot entry of Android's own and starts its kernel with `root=PARTUUID=...`.
 
-    /android/system.img   /android/vendor.img   /android/data/   /android/firmware/
+| Android expects | Here |
+|---|---|
+| a boot image in a `boot` partition | an entry in `/boot/loader/entries`, with kernel, initramfs and device tree as files |
+| `system` and `vendor` partitions | `/android/system.img` and `/android/vendor.img` on the Linux partition |
+| a `userdata` partition | the folder `/android/data` |
+| options from the bootloader | `androidboot.*` in the entry's `options` |
+| firmware in `/vendor/firmware` | the `/lib/firmware` Orchard's installer filled, mounted there |
+| a recovery, a `misc` partition, fastboot | none: Orchard on a computer, or another entry |
 
-`firmware/` is a copy of the phone's own `/lib/firmware` (the folders `apple` and `brcm`), as
-Orchard's installer put it there. `scripts/make-payload.sh` adds the same folder to the
-initramfs, for the drivers that start before the partition is mounted.
+`scripts/install-beside.sh` sets this up from the Linux on the phone, which stays the default;
+then `orchard launch --entry lineage-...` starts Android. `scripts/make-payload.sh` is the way to
+start it without an entry, from RAM.
 
 If the first stage fails, it says why on the screen and restarts the phone after a minute.
 SELinux is permissive and adb needs no confirmation: bring-up settings, not for daily use.

@@ -3,9 +3,8 @@
  * one Linux root, next to iOS). Then Android's init goes on with selinux_setup.
  *
  * Kernel command line:
- *   n41.root=/dev/applesftl0p4   the ext4 partition (or PARTUUID=..., as devtmpfs has no
- *                                by-partuuid links it is looked up in sysfs)
- *   n41.dir=/android             folder on it with system.img, vendor.img, firmware/ and data/
+ *   root=PARTUUID=...           the ext4 partition, as Orchard's boot contract has it (or a device)
+ *   n41.dir=/android             folder on it with system.img, vendor.img and data/
  */
 #define _GNU_SOURCE
 #include <dirent.h>
@@ -157,7 +156,7 @@ int main(void)
 	if (fd < 0 || read(fd, cmdline, sizeof(cmdline) - 1) < 0)
 		die("/proc/cmdline");
 	close(fd);
-	arg(cmdline, "n41.root=", root, sizeof(root));
+	arg(cmdline, "root=", root, sizeof(root));
 	arg(cmdline, "n41.dir=", dir, sizeof(dir));
 
 	/* The flash's maps take a few seconds to load. */
@@ -181,12 +180,12 @@ int main(void)
 
 	loop_mount(0, dir, "system.img", "/system");
 	loop_mount(1, dir, "vendor.img", "/system/vendor");
-	/* Apple's files, which every process that draws reads: the user's own copy */
-	snprintf(path, sizeof(path), "/host%s/firmware", dir);
-	if (!stat(path, &st))
-		mnt(path, "/system/vendor/firmware", NULL, MS_BIND, NULL);
+	/* Apple's files, which every process that draws reads. Orchard's installer puts
+	 * them here for every system. */
+	if (!stat("/host/lib/firmware", &st))
+		mnt("/host/lib/firmware", "/system/vendor/firmware", NULL, MS_BIND, NULL);
 	else
-		say("no %s: no GPU\n", path);
+		say("no /lib/firmware on %s: no GPU\n", dev);
 
 	snprintf(path, sizeof(path), "/host%s/data", dir);
 	if (mkdir(path, 0771) && errno != EEXIST)
