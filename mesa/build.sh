@@ -43,7 +43,7 @@ X
   -Degl-lib-suffix=_mesa -Dgles-lib-suffix=_mesa \
   -Dexpat=disabled -Dxmlconfig=disabled -Dzstd=disabled -Dlibunwind=disabled -Dbuild-tests=false \
   -Dallow-fallback-for=libdrm -Dlibdrm:default_library=static
-meson compile -C build
+ninja -C build -k 0
 rm -rf install; DESTDIR=$out/install meson install -C build --no-rebuild >/dev/null
 
 # Android's EGL loader takes the three API libraries from lib/egl.
