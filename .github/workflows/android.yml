@@ -1,7 +1,7 @@
 # Stage 3: LineageOS. Four goals, from cheap to expensive:
 #   check   only reads the makefiles and Android.bp files (under an hour)
 #   parts   the pieces this port changes: allocator, composer, init, binder, SurfaceFlinger
-#   hals    the HALs of this port: Wi-Fi (with wpa_supplicant), sound, sensors
+#   hals    the HALs of this port: Wi-Fi (with wpa_supplicant), sound, sensors, Bluetooth
 #   images  system.img and vendor.img. Runs as a relay: each job builds until its time is
 #           up, stores out/ in a temporary release and starts the next job.
 name: 3 Android
@@ -57,7 +57,7 @@ jobs:
           case $GOAL in
             check)  echo "TARGETS=nothing" ;;
             parts)  echo "TARGETS=init servicemanager hwservicemanager surfaceflinger android.hardware.graphics.allocator@4.0-service.minigbm android.hardware.graphics.mapper@4.0-impl.minigbm android.hardware.graphics.composer@2.4-service gralloc.minigbm hwcomposer.drm_minigbm vendor_sepolicy.cil" ;;
-            hals)   echo "TARGETS=android.hardware.wifi@1.0-service wpa_supplicant wificond libwifi-hal audio.primary.n41 android.hardware.audio.service android.hardware.audio@7.0-impl sensors.n41 android.hardware.sensors@1.0-impl android.hardware.sensors@1.0-service" ;;
+            hals)   echo "TARGETS=android.hardware.wifi@1.0-service wpa_supplicant wificond libwifi-hal audio.primary.n41 android.hardware.audio.service android.hardware.audio@7.0-impl sensors.n41 android.hardware.sensors@1.0-impl android.hardware.sensors@1.0-service android.hardware.bluetooth@1.1-service.n41 android.hardware.bluetooth.audio@2.1-impl audio.bluetooth.default vendor_file_contexts" ;;
             images) echo "TARGETS=systemimage vendorimage simg2img" ;;
           esac >> "$GITHUB_ENV"
       - uses: actions/checkout@v4

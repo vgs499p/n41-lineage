@@ -2,3 +2,4 @@
 /dev/dri/renderD128                  u:object_r:gpu_device:s0
 /vendor/lib/libgallium.*\.so         u:object_r:same_process_hal_file:s0
 /vendor/bin/hw/android\.hardware\.graphics\.allocator@4\.0-service\.minigbm  u:object_r:hal_graphics_allocator_default_exec:s0
+/vendor/bin/hw/android\.hardware\.bluetooth@1\.1-service\.n41  u:object_r:hal_bluetooth_btlinux_exec:s0

@@ -45,8 +45,8 @@ SELinux is permissive and adb needs no confirmation: bring-up settings, not for 
 ## What to expect
 
 Aim of the first boot: home screen, touch, adb. Wi-Fi, the
-loudspeaker and the motion sensors are written (`device/apple/n41/`: `wifi/`, `audio/`,
-`sensors/`) but untested on the phone. After that Bluetooth and cameras.
+loudspeaker, the motion sensors and Bluetooth are written (`device/apple/n41/`: `wifi/`,
+`audio/`, `sensors/`, `bluetooth/`) but untested on the phone. After that the cameras.
 
 The kernel has no speaker protection, so the amplifier starts at -10 dB. To change that:
 `setprop persist.vendor.audio.speaker_gain N`, 0.5 dB a step, 204 = 0 dB; it applies when sound

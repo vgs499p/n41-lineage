@@ -8,6 +8,10 @@ on fs
     # The Wi-Fi driver is part of the kernel and asked for its firmware before /vendor was
     # there; it then lets go of the chip for good. HSIC port 4 of the only USB host.
     write /sys/bus/usb/drivers/brcmfmac/bind 1-4:1.0
+    # The same for Bluetooth: without its patch the chip runs on, but on the bugs in its ROM.
+    # The only serial port with a chip on it.
+    write /sys/bus/serial/drivers/hci_uart_bcm/unbind serial0-0
+    write /sys/bus/serial/drivers/hci_uart_bcm/bind serial0-0
 
 on late-fs
     mount_all /vendor/etc/fstab.n41 --late

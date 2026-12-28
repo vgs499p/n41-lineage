@@ -1,5 +1,5 @@
 # First goal: LineageOS's home screen on the panel, with touch and adb.
-# Sound is the loudspeaker only (audio/). Bluetooth and cameras come after that.
+# Sound is the loudspeaker only (audio/) and Bluetooth. Cameras come after that.
 PRODUCT_SHIPPING_API_LEVEL := 31
 PRODUCT_OTA_ENFORCE_VINTF_KERNEL_REQUIREMENTS := false
 PRODUCT_CHARACTERISTICS := default
@@ -52,7 +52,7 @@ PRODUCT_PACKAGES += \
 
 AP := frameworks/av/services/audiopolicy/config
 PRODUCT_COPY_FILES += \
-    $(AP)/audio_policy_configuration_generic.xml:$(TARGET_COPY_OUT_VENDOR)/etc/audio_policy_configuration.xml \
+    device/apple/n41/audio/audio_policy_configuration.xml:$(TARGET_COPY_OUT_VENDOR)/etc/audio_policy_configuration.xml \
     device/apple/n41/audio/primary_audio_policy_configuration.xml:$(TARGET_COPY_OUT_VENDOR)/etc/primary_audio_policy_configuration.xml \
     $(AP)/r_submix_audio_policy_configuration.xml:$(TARGET_COPY_OUT_VENDOR)/etc/r_submix_audio_policy_configuration.xml \
     $(AP)/audio_policy_volumes.xml:$(TARGET_COPY_OUT_VENDOR)/etc/audio_policy_volumes.xml \
@@ -79,6 +79,17 @@ PRODUCT_COPY_FILES += \
     frameworks/native/data/etc/android.hardware.wifi.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.wifi.xml
 
 PRODUCT_VENDOR_PROPERTIES += wifi.interface=wlan0
+
+# Bluetooth (bluetooth/), with sound for headphones: Android encodes it, the chip only sends
+PRODUCT_PACKAGES += \
+    android.hardware.bluetooth@1.1-service.n41 \
+    android.hardware.bluetooth.audio@2.1-impl \
+    audio.bluetooth.default
+
+PRODUCT_COPY_FILES += \
+    $(AP)/bluetooth_audio_policy_configuration_7_0.xml:$(TARGET_COPY_OUT_VENDOR)/etc/bluetooth_audio_policy_configuration.xml \
+    frameworks/native/data/etc/android.hardware.bluetooth.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.bluetooth.xml \
+    frameworks/native/data/etc/android.hardware.bluetooth_le.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.bluetooth_le.xml
 
 # Motion sensors (sensors/)
 PRODUCT_PACKAGES += \
