@@ -33,6 +33,10 @@ PRODUCT_VENDOR_PROPERTIES += \
     debug.renderengine.backend=gles \
     debug.hwui.renderer=skiagl
 
+# Two cores and 1 GB: the first start is busy for minutes, and System UI misses the
+# usual 20 s to start. Give everything three times as long before it counts as hung.
+PRODUCT_VENDOR_PROPERTIES += ro.hw_timeout_multiplier=3
+
 # Mainline Linux has no ashmem
 PRODUCT_SYSTEM_PROPERTIES += sys.use_memfd=true
 
