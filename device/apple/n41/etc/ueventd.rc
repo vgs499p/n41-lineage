@@ -20,4 +20,9 @@
 # Cameras
 /dev/video*           0660 system camera
 # The modem's QMI port, for the radio library
+# (ueventd makes no node for a USB class it is not told of)
+subsystem usbmisc
+    devname uevent_devname
+    dirname /dev
+
 /dev/cdc-wdm*         0660 radio radio

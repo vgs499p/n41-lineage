@@ -150,7 +150,8 @@ They are private: never in this repository, CI or a release.
 
 ## Android
 
-Written, not yet run with the modem:
+Runs on the phone: the modem starts by itself, and Android reads its firmware version and sees the
+network. Not yet tried: a SIM and mobile data in Android.
 
 - `kernel/patches/0003`: `qmi_wwan` pairs each control interface with the data interface after it.
 - `ril/`: the library `rild` loads. SIM, registration, signal, IMEI and one IPv4 data connection over
