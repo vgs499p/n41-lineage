@@ -19,3 +19,5 @@
 /sys/bus/iio/devices/trigger* sampling_frequency 0660 system system
 # Cameras
 /dev/video*           0660 system camera
+# The modem's QMI port, for the radio library
+/dev/cdc-wdm*         0660 radio radio

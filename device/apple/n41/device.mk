@@ -102,8 +102,21 @@ PRODUCT_COPY_FILES += \
     frameworks/native/data/etc/android.hardware.camera.front.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.camera.front.xml \
     frameworks/native/data/etc/android.hardware.camera.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.camera.xml
 
-# Sends the modem its programs, by hand for now (modem/, docs/modem.md)
-PRODUCT_PACKAGES += modem-n41
+# The modem: its programs sent at boot (modem/), and mobile data through rild (ril/). See docs/modem.md.
+PRODUCT_PACKAGES += \
+    modem-n41 \
+    libril \
+    libril-n41 \
+    rild
+
+PRODUCT_VENDOR_PROPERTIES += \
+    rild.libpath=/vendor/lib/libril-n41.so \
+    vendor.rild.libpath=/vendor/lib/libril-n41.so \
+    ro.telephony.default_network=0 \
+    keyguard.no_require_sim=true
+
+PRODUCT_COPY_FILES += \
+    frameworks/native/data/etc/android.hardware.telephony.gsm.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.telephony.gsm.xml
 
 # Motion sensors (sensors/)
 PRODUCT_PACKAGES += \

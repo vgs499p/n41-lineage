@@ -148,6 +148,15 @@ Apple's code, so a misreading would not show.
 **Back up the iOS partitions before erasing them.** Files like these cannot be downloaded again.
 They are private: never in this repository, CI or a release.
 
+## Android
+
+Written, not yet run with the modem:
+
+- `kernel/patches/0003`: `qmi_wwan` pairs each control interface with the data interface after it.
+- `ril/`: the library `rild` loads. SIM, registration, signal, IMEI and one IPv4 data connection over
+  QMI on `/dev/cdc-wdm0`. No calls, no SMS. `ril/test/run.sh` tries it against a made-up modem.
+- `modem-n41` starts at boot. It needs the phone's own files: `scripts/modem-files.sh`.
+
 ## Steps
 
 1. From iOS or its partitions: copy the signed programs and the ticket.

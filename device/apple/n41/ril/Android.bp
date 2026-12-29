@@ -1,0 +1,9 @@
+package { default_applicable_licenses: ["Android-Apache-2.0"] }
+
+cc_library_shared {
+    name: "libril-n41",
+    vendor: true,
+    header_libs: ["ril_headers"],
+    cflags: ["-Wall"],
+    srcs: ["qmi.cpp", "ril.cpp"],
+}
