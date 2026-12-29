@@ -228,7 +228,8 @@ Serving serving() {
 
 // In ASU, 0 to 31; 99 is unknown.
 int signal_asu() {
-    const Bytes v = modem.Ask(qmi::NAS, 0x0020).at(0x01);
+    // Without a mask of what to report (0x10) this modem says only "success"
+    const Bytes v = modem.Ask(qmi::NAS, 0x0020, {{0x10, {0xff, 0}}}).at(0x01);
     if (v.size() < 2) return 99;
     const int dbm = static_cast<int8_t>(v[0]);
     return dbm >= 0 || dbm <= -125 ? 99 : std::max(0, std::min(31, (dbm + 113) / 2));

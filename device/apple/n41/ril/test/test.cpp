@@ -10,7 +10,7 @@ namespace {
 
 Bytes le32(uint32_t v) { return {uint8_t(v), uint8_t(v >> 8), uint8_t(v >> 16), uint8_t(v >> 24)}; }
 
-qmi::Tlvs answer(int service, int message) {
+qmi::Tlvs answer(int service, int message, int tlv) {
     qmi::Tlvs t = {{0x02, {0, 0, 0, 0}}};
     if (service == 0 && message == 0x22) t[0x01] = {2, 7};
     if (service == 11 && message == 0x2f) {
@@ -19,7 +19,7 @@ qmi::Tlvs answer(int service, int message) {
     }
     if (service == 11 && message == 0x20) t[0x10] = {0x90, 0}, t[0x11] = {9, 0, 8, 0x79, 0x42, 0x50, 0x21, 0x43, 0x65, 0x87, 0x09};
     if (service == 3 && message == 0x24) t[0x01] = {1, 0, 1, 2, 1, 5}, t[0x12] = {0xd4, 0x02, 5, 0, 5, 'C', 'l', 'a', 'r', 'o'};
-    if (service == 3 && message == 0x20) t[0x01] = {uint8_t(-83), 5};
+    if (service == 3 && message == 0x20 && tlv == 0x10) t[0x01] = {uint8_t(-83), 5};
     if (service == 1 && message == 0x20) t[0x01] = le32(0x01020304);
     if (service == 11 && message == 0x24) t[0x11] = {129, 0, 0x42, 0x6f, 2, 43, 0, 3, 0};  // three records of 43
     static int asked;
@@ -38,8 +38,9 @@ void fake(int fd) {
         const int service = in[4];
         const size_t ts = service ? 2 : 1;
         const int message = in[7 + ts] | in[8 + ts] << 8;
+        const int tlv = n > ssize_t(11 + ts) ? in[11 + ts] : 0;  // the request's first
         Bytes body;
-        for (const auto& t : answer(service, message)) {
+        for (const auto& t : answer(service, message, tlv)) {
             body.push_back(t.first);
             qmi::put16(body, t.second.size());
             body.insert(body.end(), t.second.begin(), t.second.end());
