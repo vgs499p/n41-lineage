@@ -1,0 +1,4 @@
+<!-- Linux 7.4 is newer than any kernel Android 12 lists: without this it warns at every start -->
+<compatibility-matrix version="4.0" type="framework">
+    <kernel version="7.4.0" level="6"/>
+</compatibility-matrix>

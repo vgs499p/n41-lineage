@@ -31,6 +31,7 @@ BOARD_FLASH_BLOCK_SIZE := 4096
 BOARD_VNDK_VERSION := current
 PRODUCT_FULL_TREBLE_OVERRIDE := true
 DEVICE_MANIFEST_FILE := device/apple/n41/manifest.xml
+DEVICE_FRAMEWORK_COMPATIBILITY_MATRIX_FILE := device/apple/n41/framework_matrix.xml
 BOARD_VENDOR_SEPOLICY_DIRS += device/apple/n41/sepolicy
 
 TARGET_USES_HWC2 := true
