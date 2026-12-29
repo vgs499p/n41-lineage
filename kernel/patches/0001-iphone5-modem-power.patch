@@ -79,7 +79,7 @@ index d60a56a..a0587b3 100644
  	dev_dbg(p->dev, "host PHY on: EHCI=0x%08x OHCI0=0x%08x usb-complex=0x%08x\n",
  		readl(p->pmgr + p->data->pmgr_usb_ehci),
 diff --git a/drivers/usb/host/Kconfig b/drivers/usb/host/Kconfig
-index adae512..cafc991 100644
+index adae512..c175b83 100644
 --- a/drivers/usb/host/Kconfig
 +++ b/drivers/usb/host/Kconfig
 @@ -760,3 +760,11 @@ config APPLE_A7_WLAN
@@ -89,7 +89,7 @@ index adae512..cafc991 100644
 +
 +config USB_APPLE_S5L_BASEBAND
 +	tristate "Apple iPhone 5 internal modem (HSIC)"
-+	depends on ARCH_APPLE && USB_EHCI_HCD_PLATFORM && GPIOLIB && REGULATOR
++	depends on ARCH_APPLE_S5L && USB_EHCI_HCD_PLATFORM && GPIOLIB && REGULATOR
 +	help
 +	  Power, reset and handshake lines of the iPhone 5's Qualcomm modem,
 +	  a USB device on the port next to the Wi-Fi chip's. The modem stays
