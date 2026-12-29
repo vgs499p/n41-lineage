@@ -146,9 +146,7 @@ PRODUCT_COPY_FILES += \
     frameworks/native/data/etc/android.hardware.sensor.accelerometer.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.sensor.accelerometer.xml \
     frameworks/native/data/etc/android.hardware.sensor.gyroscope.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.sensor.gyroscope.xml
 
-# Bring-up only: adb without a confirmation on a screen that may not work yet.
-# Remove before anyone else runs this.
-# LineageOS sets ro.adb.secure itself: WITH_ADB_INSECURE in the workflow turns it off.
-PRODUCT_SYSTEM_PROPERTIES += persist.sys.usb.config=adb
+# USB debugging asks on the screen for every computer but the one that installed Android, if that
+# was chosen: the installer writes the choice and the key to /data.
 
 DEVICE_PACKAGE_OVERLAYS += device/apple/n41/overlay

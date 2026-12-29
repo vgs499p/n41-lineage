@@ -35,6 +35,12 @@ on boot
 on property:sys.usb.ffs.ready=1 && property:sys.usb.config=adb && property:sys.usb.configfs=1
     exec_background u:r:su:s0 root root -- /system/bin/sh -c "cd /config/usb_gadget/g1; [ -e configs/b.1/f1 ] || { echo > UDC; ln -s /config/usb_gadget/g1/functions/ffs.adb configs/b.1/f1; }; grep -q . UDC || echo ${sys.usb.controller} > UDC"
 
+# USB debugging chosen in the installer: its computer stays trusted, also after a week without it
+# (Android's usual limit), for a phone whose screen can't be used. Once; the setting is the owner's.
+on property:sys.boot_completed=1 && property:persist.vendor.adb_keep_keys=1
+    exec_background u:r:su:s0 root root -- /system/bin/settings put global adb_allowed_connection_time 0
+    setprop persist.vendor.adb_keep_keys 0
+
 # Bring-up only: a script the first stage takes from an initramfs that has /debug.sh
 service n41-debug /system/bin/sh /dev/n41-debug.sh
     class core
