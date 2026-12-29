@@ -4,3 +4,4 @@
 /vendor/bin/hw/android\.hardware\.graphics\.allocator@4\.0-service\.minigbm  u:object_r:hal_graphics_allocator_default_exec:s0
 /vendor/bin/hw/android\.hardware\.bluetooth@1\.1-service\.n41  u:object_r:hal_bluetooth_btlinux_exec:s0
 /vendor/bin/modem-n41                u:object_r:modem_n41_exec:s0
+/vendor/bin/hw/android\.hardware\.light-service\.n41  u:object_r:hal_light_default_exec:s0

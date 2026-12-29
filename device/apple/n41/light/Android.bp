@@ -1,0 +1,16 @@
+package { default_applicable_licenses: ["Android-Apache-2.0"] }
+
+cc_binary {
+    name: "android.hardware.light-service.n41",
+    relative_install_path: "hw",
+    vendor: true,
+    init_rc: ["android.hardware.light-service.n41.rc"],
+    vintf_fragments: ["android.hardware.light-service.n41.xml"],
+    cflags: ["-Wall", "-Werror"],
+    srcs: ["service.cpp"],
+    shared_libs: [
+        "libbase",
+        "libbinder_ndk",
+        "android.hardware.light-V1-ndk_platform",
+    ],
+}
