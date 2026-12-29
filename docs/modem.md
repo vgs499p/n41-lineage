@@ -1,9 +1,8 @@
 # The iPhone 5's modem
 
 The kernel can switch the modem on (`kernel/patches/0001-iphone5-modem-power.patch`) and the loader
-(`device/apple/n41/modem/`) sends it its programs. On an iPhone 5 (GSM, programs of iOS 8.4.1) it now
-boots and answers QMI, tried from a system in memory with the flash controller off. No network
-interface yet: Linux's `qmi_wwan` does not take its layout.
+(`device/apple/n41/modem/`) sends it its programs. On an iPhone 5 (GSM, programs of iOS 8.4.1) it
+starts with Android, registers and carries 3G data. No calls, no SMS.
 
 ## What it is
 
@@ -53,7 +52,7 @@ echo 1 > /sys/bus/platform/devices/baseband/modem_power
 dmesg | grep baseband
 ```
 
-Hoped for: `on USB as 05c6:9008`, the boot ROM waiting for its program. Unlike the SE's driver it
+It then says `on USB as 05c6:9008`, the boot ROM waiting for its program. Unlike the SE's driver it
 leaves the USB controller to `ehci-platform`, because Wi-Fi is on it too. `pmu_exton` is not used:
 Orchard's PMU driver does not read input pins correctly.
 
@@ -78,7 +77,7 @@ Orchard's PMU driver does not read input pins correctly.
 | 3+4, 5+6, 7+8, 9+10 | four QMI ports: a vendor control interface with only the interrupt endpoint, then a CDC data interface |
 
 `qmi_wwan` expects one interface with all three endpoints for this ID, so it fails with -22 on 3, 5,
-7 and 9. It needs to pair each control interface with the data interface after it.
+7 and 9. `kernel/patches/0003` pairs each control interface with the data interface after it.
 
 `modem/tools/qmi-probe.c` asks over a control interface through usbfs. On 3 and 5: services 0-6, 9-12,
 225, 226 and 228 (CTL, WDS, DMS, NAS, WMS, voice, UIM, among others); firmware 11.80.00; operating
@@ -86,8 +85,7 @@ mode 1 (low power, radio off) after starting; an IMEI is there.
 
 With a data SIM of Claro Brazil: DMS set operating mode 0 (online), UIM card status "ready", NAS
 registered on 724/05 over UMTS (not LTE; not looked into) with data attached, and a WDS data session
-opened with APN `claro.com.br` and was closed again. No traffic went over it: that needs the network
-interface.
+opened with APN `claro.com.br`. Traffic over it: see "Android" below.
 
 ## Firmware
 
@@ -139,7 +137,7 @@ dmesg | tail -50      # what it reports, next to its driver
 modem-n41 --off
 ```
 
-Android does not start it by itself. If something goes wrong, it switches the modem off again.
+If something goes wrong, it switches the modem off again.
 Afterwards the modem is 05c6:9034.
 
 `modem/test/run.sh` tries it against a made-up modem. Both were written from the same reading of
@@ -150,9 +148,8 @@ They are private: never in this repository, CI or a release.
 
 ## Android
 
-Runs on the phone: the modem starts by itself, and Android reads its firmware version and sees the
-network. With a SIM it registers, and pings pass over 3G
-(by hand on the second port, then by Android itself). Two things to know:
+The modem starts by itself, Android registers with a SIM, and names, pings and web pages work over 3G
+with Wi-Fi off. Things to know:
 
 - "Start network" (WDS 0x0020) is answered at once, and the connection is there some 3 seconds later;
   until then the settings are refused with error 15.
@@ -164,10 +161,9 @@ network. With a SIM it registers, and pings pass over 3G
   QMI on `/dev/cdc-wdm0`. No calls, no SMS. `ril/test/run.sh` tries it against a made-up modem.
 - `modem-n41` starts at boot. It needs the phone's own files: `scripts/modem-files.sh`.
 
-## Steps
+## Open
 
-1. From iOS or its partitions: copy the signed programs and the ticket.
-2. Kernel: power sequence, handshake and the reconnect after loading. Done.
-3. Loader: all programs are accepted and QMI answers. Done.
-4. Data in Linux first (`qmi_wwan` for the split interfaces), then an Android radio HAL (IRadio 1.x) over QMI.
-5. SMS, then calls; calls also need the I2S1 voice path.
+- The signal bars: the fix (TLV 0x10 above) has not been tried in Android yet.
+- LTE: the test network only offered 3G.
+- SMS, then calls; calls also need the I2S1 voice path.
+- Orchard Linux: the kernel part is prepared as a pull request; the loader is not packaged there.

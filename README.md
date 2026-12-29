@@ -1,75 +1,87 @@
-# LineageOS 19.1 (Android 12L, Go) for the iPhone 5 (iPhone5,1, N41)
+# LineageOS 19.1 for the iPhone 5 (GSM)
 
-An attempt at Android on Apple's A6, on top of [Orchard Linux](https://orchardlinux.org/)'s
-kernel and SGX543 Mesa driver. **It has never run on a phone.**
+Android 12L with Android Go's settings on the iPhone5,1 (board N41, Apple A6, 1 GB), on top of
+[Orchard Linux](https://orchardlinux.org/)'s Linux 7.4 kernel and SGX543 graphics driver.
 
-## Why this version
+**It runs, and it is experimental.** Security is relaxed for development (SELinux only warns, `adb`
+asks nothing), so don't use it for anything private. Tested on one phone.
 
-1 GB of RAM and a 32-bit CPU with OpenGL ES 2.0 only. Android 12L is small enough, still builds
-for `arm`, and its SurfaceFlinger still composes with OpenGL ES.
+## What works
 
-## Stages (GitHub Actions, all started by hand)
+| | |
+|---|---|
+| Works | screen, touch, buttons, brightness, Wi-Fi, Bluetooth, speaker, both cameras, rotation |
+| Partly | graphics: dark blocks flash during some animations |
+| Partly | mobile data: 3G works with a data SIM, using the phone's own modem files |
+| Partly | the signal bars: always empty on mobile data, fixed in the source, not yet tried |
+| Missing | microphone, calls, SMS, deep sleep, vibration, hardware video decoding, camera autofocus |
+| Not checked | battery level, saving photos |
 
-| Workflow | Makes | Needs |
-|---|---|---|
-| 1 Kernel | zImage, device tree, first stage; starts them in QEMU | nothing |
-| 2 Mesa | the OpenGL ES driver, with the NDK | nothing |
-| 3 Android, `check` | only reads the makefiles | 2 finished |
-| 3 Android, `parts` | the pieces this port changes | 2 finished |
-| 3 Android, `images` | system.img and vendor.img, over several jobs | 2 finished |
+- **The interface may restart now and then.** The kernel sends Android 12 an answer it doesn't know.
+  `kernel/patches/0004` fixes that and has not been tried on the phone yet. Until then:
+  `adb shell settings put global cached_apps_freezer disabled`
+- **It needs a computer to start.** After every restart the phone is in iOS.
+- The speaker is held at a safe level, because the kernel has no speaker protection. It is quieter than in iOS.
 
-Each stage leaves its result in a prerelease (`stage-kernel`, `stage-mesa`, `stage-images`).
-No Apple file goes into the repository or into a release.
+## Install
+
+The kernel, first stage and images are in this repository's releases. Two ways to use them:
+
+- **Beside Orchard Linux:** install Orchard on the phone, copy the release files over and run
+  `scripts/install-beside.sh FOLDER` on it as root, then `orchard launch --entry lineage-...`.
+  *Tested on a computer only, not on a phone.*
+- **Started from the computer:** the images are on the phone and `scripts/make-payload.sh` prints the
+  command that starts the kernel from memory. This is how the test phone runs.
+
+Mobile data also needs the phone's own signed modem files. `scripts/modem-files.sh` copies them from
+iOS over SSH; they are private, so never share them. **Back up iOS's partitions before you erase them.**
 
 ## How it starts
 
-As any system Orchard installs ([boot contract](https://github.com/OrchardLinux/orchard/blob/main/docs/boot-contract.md)):
-m1n1 reads a boot entry of Android's own and starts its kernel with `root=PARTUUID=...`.
-
 | Android expects | Here |
 |---|---|
-| a boot image in a `boot` partition | an entry in `/boot/loader/entries`, with kernel, initramfs and device tree as files |
+| a boot image in a `boot` partition | an entry in Orchard's boot menu, or files sent by the computer |
 | `system` and `vendor` partitions | `/android/system.img` and `/android/vendor.img` on the Linux partition |
 | a `userdata` partition | the folder `/android/data` |
-| options from the bootloader | `androidboot.*` in the entry's `options` |
+| options from the bootloader | `androidboot.*` in the kernel's options |
 | firmware in `/vendor/firmware` | the `/lib/firmware` Orchard's installer filled, mounted there |
-| a recovery, a `misc` partition, fastboot | none: Orchard on a computer, or another entry |
+| recovery, fastboot | none: Orchard on a computer |
 
-`scripts/install-beside.sh` sets this up from the Linux on the phone, which stays the default;
-then `orchard launch --entry lineage-...` starts Android. `scripts/make-payload.sh` is the way to
-start it without an entry, from RAM.
+`initramfs/init.c` is the first stage. When a start fails it says why on the screen and restarts the
+phone after a minute. The kernel's messages are kept in `/android/boot.log` (the start before in
+`boot.log.old`), and come live over the cable: on a Mac, `cat /dev/cu.usbmodem*`.
 
-If the first stage fails, it says why on the screen and restarts the phone after a minute.
-Each start on an installed system leaves the kernel's messages in `/android/boot.log` (the one
-before in `boot.log.old`), for reading from Linux after Android did not come up.
+## Build
 
-The same messages come live over the dock connector, as a serial port that stays beside `adb`.
-On a Mac, while the phone starts: `cat /dev/cu.usbmodem*`.
-SELinux is permissive and adb needs no confirmation: bring-up settings, not for daily use.
+Everything is built on GitHub Actions, started by hand. `versions.env` pins what is downloaded.
 
-## What to expect
+| Workflow | Makes | Release |
+|---|---|---|
+| 1 Kernel | kernel, device tree, first stage; starts them in QEMU | `stage-kernel` |
+| 2 Mesa | the OpenGL ES driver | `stage-mesa` |
+| 3 Android | `check`: reads the makefiles. `parts`: what this port changes. `images`: everything, over several jobs | `stage-images` |
+| Orchard Linux kernel | a kernel branch, with Orchard's own tool | none |
 
-Aim of the first boot: home screen, touch, adb. Wi-Fi, the
-loudspeaker, the motion sensors, Bluetooth and the cameras are written (`device/apple/n41/`: `wifi/`,
-`audio/`, `sensors/`, `bluetooth/`, `camera/`) but untested on the phone. The rear camera has no
-autofocus: the kernel driver does not move its lens yet.
+Releases named "Temporary build state" let a long build continue in the next job.
 
-The kernel has no speaker protection, so the amplifier starts at -10 dB. To change that:
-`setprop persist.vendor.audio.speaker_gain N`, 0.5 dB a step, 204 = 0 dB; it applies when sound
-next starts after a pause.
+## Where things are
 
-Orchard's kernel has no cellular, microphone, vibration or sleep on this phone yet, so
-Android will not have them either.
+| Folder | What |
+|---|---|
+| `kernel/` | what Android needs in the kernel's configuration, and patches not in Orchard yet |
+| `initramfs/` | the first stage |
+| `mesa/`, `patches/` | changes to Mesa, minigbm, drm_hwcomposer and wificond |
+| `device/apple/n41/` | the phone: `audio`, `bluetooth`, `camera`, `light`, `modem`, `ril`, `sensors`, `wifi` |
+| `docs/modem.md` | how the modem works and what was found out |
 
-Known risks, in the order they are met:
+Most parts in `device/apple/n41/` have a `test/` folder that runs on a computer.
 
-1. Linux 7.4 only has the Rust binder driver; nobody is known to have run it on 32-bit ARM.
-2. Mesa's `sgx` driver has not been built for Android before.
-3. Android's `bpfloader` must accept a kernel far newer than it knows.
-4. Memory.
+## Why Android 12L
 
-## Changes to upstream code
+The phone has 1 GB of memory, a 32-bit processor and only OpenGL ES 2.0. Android 12L is small enough,
+still builds for `arm`, and still draws its interface with OpenGL ES 2.0.
 
-- `mesa/patches`: share RGBA buffers between processes; look for the firmware in `/vendor`
-- `patches/external/minigbm`: allocate buffers from the `apple_sgx` kernel driver
-- `patches/external/drm_hwcomposer`: accept a display without premultiplied blending
+## Licence
+
+Apache 2.0; patches keep the licence of what they change. See [NOTICE](NOTICE). Made with the help of
+an LLM and tried on a real phone. No Apple file is in this repository or its releases.

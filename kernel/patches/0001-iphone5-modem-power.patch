@@ -1,6 +1,6 @@
 The iPhone 5's modem: power, reset and handshake lines, its HSIC port's clock.
 
-Untested on a phone. Written from iOS 8.4.1's drivers and device tree; see docs/modem.md.
+Written from iOS 8.4.1's drivers and device tree; works on an iPhone 5 (GSM). See docs/modem.md.
 
 diff --git a/arch/arm/boot/dts/apple/s5l8950x-n41.dts b/arch/arm/boot/dts/apple/s5l8950x-n41.dts
 index d1b4f76..2779990 100644
