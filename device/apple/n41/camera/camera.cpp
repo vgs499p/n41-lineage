@@ -319,10 +319,9 @@ void discover() {
             ALOGE("%s: no sizes (is the camera firmware in /vendor/firmware/apple?)", path.c_str());
             continue;
         }
-        // How far the picture is turned against the upright phone. As on nearly every phone; not
-        // yet seen on this one.
-        c->angle = property_get_int32(c->front ? "persist.vendor.camera.front_angle" : "persist.vendor.camera.rear_angle",
-                                      c->front ? 270 : 90);
+        // How far the picture is turned against the upright phone. Both sensors sit the same way on
+        // the N41, unlike most phones' front cameras.
+        c->angle = property_get_int32(c->front ? "persist.vendor.camera.front_angle" : "persist.vendor.camera.rear_angle", 90);
         for (auto& m : c->modes) {
             c->sizes.push_back({m.width, m.height});
             if (m.width * m.height > c->active.w * c->active.h) c->active = {m.width, m.height};

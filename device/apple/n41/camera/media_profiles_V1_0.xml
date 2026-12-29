@@ -19,6 +19,8 @@
             <Audio codec="aac" bitRate="96000" sampleRate="44100" channels="1" />
         </EncoderProfile>
         <ImageEncoding quality="90" />
+        <ImageEncoding quality="80" />
+        <ImageEncoding quality="70" />
         <ImageDecoding memCap="20000000" />
     </CamcorderProfiles>
     <CamcorderProfiles cameraId="1">
@@ -39,6 +41,8 @@
             <Audio codec="aac" bitRate="96000" sampleRate="44100" channels="1" />
         </EncoderProfile>
         <ImageEncoding quality="90" />
+        <ImageEncoding quality="80" />
+        <ImageEncoding quality="70" />
         <ImageDecoding memCap="20000000" />
     </CamcorderProfiles>
     <EncoderOutputFileFormat name="mp4" />
