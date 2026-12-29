@@ -216,7 +216,10 @@ void describe(Camera* c) {
     std::vector<int64_t> shortest, stalls;
     for (int format : kFormats) {
         for (auto& s : c->sizes) {
-            const double fps = std::min(30.0, mode_for(c->modes, s.w, s.h)->fps);
+            // The sensors run a shade under 29.97. Android drops every preview size whose frames
+            // take longer than 1/29.97 s, so say 30 for those.
+            const double real = mode_for(c->modes, s.w, s.h)->fps;
+            const double fps = real > 29.5 ? 30.0 : real;
             streams.insert(streams.end(), {format, s.w, s.h, ANDROID_SCALER_AVAILABLE_STREAM_CONFIGURATIONS_OUTPUT});
             shortest.insert(shortest.end(), {format, s.w, s.h, static_cast<int64_t>(1e9 / fps)});
             // About a tenth of a second for each million pixels
