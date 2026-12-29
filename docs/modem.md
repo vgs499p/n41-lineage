@@ -1,7 +1,9 @@
 # The iPhone 5's modem
 
-The kernel can switch the modem on (`kernel/patches/0001-iphone5-modem-power.patch`). Nothing here
-has been run on an iPhone 5 yet.
+The kernel can switch the modem on (`kernel/patches/0001-iphone5-modem-power.patch`) and the loader
+(`device/apple/n41/modem/`) sends it its programs. Tried once on an iPhone 5 (GSM, programs of iOS
+8.4.1), from a system in memory with the flash controller off. The modem does not answer as a modem
+yet.
 
 ## What it is
 
@@ -54,6 +56,18 @@ dmesg | grep baseband
 Hoped for: `on USB as 05c6:9008`, the boot ROM waiting for its program. Unlike the SE's driver it
 leaves the USB controller to `ehci-platform`, because Wi-Fi is on it too. `pmu_exton` is not used:
 Orchard's PMU driver does not read input pins correctly.
+
+## On the phone
+
+- Switched on, the boot ROM appears as 05c6:9008 (`QHSUSB_DLOAD`). Wi-Fi keeps working.
+- It speaks DLOAD (protocol 8, 1536 bytes per write), took `sbl1`, accepted the ticket and then all
+  six programs, about 8 s in all. It calls them: rpm 23, sbl2 22, dsp2 12, dsp3 28, dsp1 8, apps 6.
+- As `apps` starts, `device_ready` drops and nothing new appears on USB. A port reset does not help.
+  The SE's driver (linux#376) answers this with its port off and `host_ready` low for 50 ms, then
+  high; the patch now does that on `reenumerate`. **Not yet tried.**
+- HSIC does not show that the modem left. Switched on a second time, the old boot ROM stays listed
+  until `reenumerate`. After a failed enumeration the port can stay stuck; `usb1-port2/disable`
+  1, then 0, brought it back.
 
 ## Firmware
 
@@ -117,8 +131,7 @@ They are private: never in this repository, CI or a release.
 ## Steps
 
 1. From iOS or its partitions: copy the signed programs and the ticket.
-2. Kernel: power sequence and handshake. Written; to be tried on a phone. Goal: the modem's boot
-   ROM appears on USB, and Wi-Fi still works.
-3. Loader. Written; to be tried on a phone. Goal: QMI answers.
+2. Kernel: power sequence and handshake. The boot ROM appears; the reconnect after loading is open.
+3. Loader: all programs are accepted. Goal: QMI answers.
 4. Data in Linux first (`qmi_wwan`, `rmnet`), then an Android radio HAL (IRadio 1.x) over QMI.
 5. SMS, then calls; calls also need the I2S1 voice path.

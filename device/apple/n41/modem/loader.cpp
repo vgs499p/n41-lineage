@@ -59,10 +59,14 @@ uint16_t crc16(const uint8_t* p, size_t n) {
 }
 
 bool read_file(const std::string& path, Bytes* out) {
-    std::ifstream f(path, std::ios::binary);
+    std::ifstream f(path, std::ios::binary | std::ios::ate);
     if (!f) return false;
-    out->assign(std::istreambuf_iterator<char>(f), {});
-    return !f.bad() && !out->empty();
+    const std::streamoff size = f.tellg();
+    if (size <= 0 || size > (64 << 20)) return false;
+    // In one piece: byte by byte, dsp2's 32 MB take over a minute on this phone
+    out->resize(size);
+    f.seekg(0);
+    return static_cast<bool>(f.read(reinterpret_cast<char*>(out->data()), size));
 }
 
 }  // namespace

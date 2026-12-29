@@ -105,10 +105,10 @@ index bf57ceb..9fce21b 100644
 +obj-$(CONFIG_USB_APPLE_S5L_BASEBAND) += apple-s5l-baseband.o
 diff --git a/drivers/usb/host/apple-s5l-baseband.c b/drivers/usb/host/apple-s5l-baseband.c
 new file mode 100644
-index 0000000..7bb8fc4
+index 0000000..60159fb
 --- /dev/null
 +++ b/drivers/usb/host/apple-s5l-baseband.c
-@@ -0,0 +1,460 @@
+@@ -0,0 +1,481 @@
 +// SPDX-License-Identifier: GPL-2.0-only
 +/*
 + * Power and handshake lines of the Qualcomm modem in the iPhone 5 (MDM9615M,
@@ -139,6 +139,7 @@ index 0000000..7bb8fc4
 +#include <linux/platform_device.h>
 +#include <linux/regulator/consumer.h>
 +#include <linux/usb.h>
++#include <linux/usb/ehci_def.h>
 +#include <linux/usb/hcd.h>
 +#include <linux/workqueue.h>
 +
@@ -330,6 +331,25 @@ index 0000000..7bb8fc4
 + * another one when its next program starts. Resetting the device notices
 + * that and has the hub enumerate the new one, as for the Wi-Fi chip.
 + */
++/*
++ * A program that has just started keeps DEVICE_READY low until the host
++ * shows that it is there again: its port off, and HOST_READY low and high.
++ */
++static void s5l_baseband_reconnect(struct s5l_baseband *bb)
++{
++	void __iomem *portsc = bb->hcd->regs + EHCI_PORTSC(bb->port);
++
++	s5l_baseband_report(bb, "reconnect");
++	writel(readl(portsc) & ~(PORT_RWC_BITS | PORT_PE | PORT_OWNER), portsc);
++	gpiod_set_value_cansleep(bb->host_ready, 0);
++	msleep(50);
++	gpiod_set_value_cansleep(bb->host_ready, 1);
++	if (!s5l_baseband_wait_line(bb->device_ready, 1, 1500))
++		dev_warn(bb->dev, "no DEVICE_READY\n");
++	usb_hcd_poll_rh_status(bb->hcd);
++	msleep(250);
++}
++
 +static int s5l_baseband_reenumerate(struct s5l_baseband *bb)
 +{
 +	struct usb_device *udev;
@@ -337,7 +357,8 @@ index 0000000..7bb8fc4
 +
 +	if (!bb->on)
 +		return -ENODEV;
-+	s5l_baseband_wait_line(bb->device_ready, 1, 1500);
++	if (!gpiod_get_value_cansleep(bb->device_ready))
++		s5l_baseband_reconnect(bb);
 +	udev = s5l_baseband_usb(bb);
 +	if (udev) {
 +		ret = usb_lock_device_for_reset(udev, NULL);

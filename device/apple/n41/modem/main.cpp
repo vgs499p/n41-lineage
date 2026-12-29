@@ -107,13 +107,17 @@ int main(int argc, char** argv) {
         return 0;
     }
     if (!tell("modem_power", "1")) return 1;
+    // Switched on before without a restart of Linux, the boot ROM is still listed from that time:
+    // HSIC does not show that it left. A reset gives the new one its address.
+    tell("reenumerate", "1");
     if (Loader(firmware, open_port, [] { tell("reenumerate", "1"); }).Run()) {
         for (int i = 0; i < 300; i++) {
             if (!usb_device(kBooted).empty()) {
                 printf("the modem runs\n");
                 return 0;
             }
-            if (i % 100 == 99) tell("reenumerate", "1");
+            // apps waits for a sign from the host before it comes back (kernel/patches/)
+            if (i % 100 == 10) tell("reenumerate", "1");
             usleep(100000);
         }
         printf("the modem has its programs but did not come back\n");
