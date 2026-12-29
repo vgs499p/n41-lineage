@@ -1,0 +1,16 @@
+name: Installer test
+on: {push: {branches: [installer-test]}}
+jobs:
+  t:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env: {GH_TOKEN: "${{ github.token }}"}
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update -q && sudo apt-get install -qy qemu-user-static zstd e2fsprogs dosfstools
+      - run: |
+          gh release download -R OrchardLinux/orchard -p install-tools-armv7.tar.gz -p platform-apple-armv7.tar.gz
+          ./tuxidroid.py fetch n41 --output in
+          tools/make-image.py n41 in out --layer platform-apple-armv7.tar.gz
+          cat out/release-armv7.toml
+      - run: sudo bash -x tests/image-test.sh out install-tools-armv7.tar.gz

@@ -1,4 +1,0 @@
-# /, /vendor and /data are mounted by initramfs/init.c. mount_all still has to run on this
-# file: its result is what tells init the device is not encrypted and may start the UI.
-# max_comp_streams=-1: do not set it, Linux no longer has it.
-/dev/block/zram0  none  swap  defaults  zramsize=536870912,max_comp_streams=-1

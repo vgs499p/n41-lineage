@@ -1,4 +1,0 @@
-# Added to Android's own list: without ashmem, shared memory is made with these, and the sandbox
-# kills the reader of sound files at the first of them
-memfd_create: 1
-ftruncate64: 1

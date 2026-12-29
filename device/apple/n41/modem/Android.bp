@@ -1,9 +1,0 @@
-package { default_applicable_licenses: ["Android-Apache-2.0"] }
-
-cc_binary {
-    name: "modem-n41",
-    vendor: true,
-    init_rc: ["modem-n41.rc"],
-    cflags: ["-Wall", "-Wextra", "-Werror"],
-    srcs: ["loader.cpp", "main.cpp"],
-}
