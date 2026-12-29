@@ -68,3 +68,23 @@ jobs:
             bash "$GITHUB_WORKSPACE/device/apple/n41/$hal/test/run.sh" "$RUNNER_TEMP/zImage-test-only" || failed=1
           done
           exit $failed
+  # The flash driver's own tests (made-up flash), with our patches on it
+  flash:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - run: grep -v "^#" versions.env >> "$GITHUB_ENV"
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends clang-18 lld-18 llvm-18 bc flex bison libssl-dev libelf-dev make qemu-system-arm
+      - run: |
+          git init -q "$RUNNER_TEMP/linux"; cd "$RUNNER_TEMP/linux"
+          git fetch -q --depth=1 "$LINUX_REPO" "$LINUX_COMMIT"; git checkout -q FETCH_HEAD
+          for p in "$GITHUB_WORKSPACE"/kernel/patches/*.patch; do git apply --index "$p"; done
+          printf 'CONFIG_%s=y\n' KUNIT COMPILE_TEST MTD BLOCK OF HAS_DMA MTD_APPLE_SFTL MTD_APPLE_SFTL_KUNIT_TEST \
+            MTD_APPLE_H2FMI MTD_APPLE_H2FMI_KUNIT_TEST > "$RUNNER_TEMP/kunitconfig"
+          python3 tools/testing/kunit/kunit.py run --arch=arm --make_options LLVM=-18 --kunitconfig="$RUNNER_TEMP/kunitconfig" \
+            --build_dir="$RUNNER_TEMP/kunit" --jobs="$(nproc)" --timeout=900 | tee "$RUNNER_TEMP/log"
+          grep -q 'PASSED.*n41_cut_reclaim' "$RUNNER_TEMP/log"
+          grep -q 'PASSED.*n42_gc_refused_blocks' "$RUNNER_TEMP/log"
