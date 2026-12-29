@@ -6,7 +6,7 @@ here=$(cd "$(dirname "$0")" && pwd); zimage=$1; initramfs=$2
 w=$(mktemp -d); trap 'rm -rf "$w"' EXIT
 # shellcheck disable=SC2086
 ${CC:-arm-linux-gnueabihf-gcc} ${UAPI:+-isystem $UAPI} -D_GNU_SOURCE -static -Os -s -Wall -o "$w/init" "$here/test-init.c"
-mkdir -p "$w"/s/{dev,proc,sys,mnt,data,vendor,debug_ramdisk,second_stage_resources,system/bin} "$w"/v/firmware "$w"/d/android "$w"/d/usr/lib/firmware
+mkdir -p "$w"/s/{dev,proc,sys,mnt,config,data,vendor,debug_ramdisk,second_stage_resources,system/bin} "$w"/v/firmware "$w"/d/android "$w"/d/usr/lib/firmware
 ln -s usr/lib "$w/d/lib"
 cp "$w/init" "$w/s/system/bin/init"; touch "$w/v/marker" "$w/d/usr/lib/firmware/marker"
 image() { rm -f "$2"; truncate -s "$3" "$2"; mke2fs -q -t ext4 -d "$1" "$2"; }

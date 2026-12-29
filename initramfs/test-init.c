@@ -74,10 +74,9 @@ static void usb(void)
 	if (access("/sys/class/udc/dummy_udc.0", F_OK))
 		return;
 	mkdir("/dev/real", 0755);
-	mkdir("/config", 0755);
 	mount("devtmpfs", "/dev/real", "devtmpfs", 0, NULL);
 	check("log over USB", heard("starting Android"));
-	mount("none", "/config", "configfs", 0, NULL);
+	check("configfs", !mount("none", "/config", "configfs", 0, NULL));
 	mkdir("/config/usb_gadget/g1/functions/acm.more", 0770);
 	fd = open(udc, O_WRONLY);
 	check("gadget off the bus", fd >= 0 && write(fd, "\n", 1) == 1);
