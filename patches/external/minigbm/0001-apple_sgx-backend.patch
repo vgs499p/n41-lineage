@@ -15,7 +15,7 @@ new file mode 100644
 index 0000000..7c5f4b3
 --- /dev/null
 +++ b/apple_sgx.c
-@@ -0,0 +1,111 @@
+@@ -0,0 +1,136 @@
 +/*
 + * Apple A5 and A6 PowerVR SGX543 (the apple_sgx DRM driver). Based on vc4.c.
 + * Use of this source code is governed by a BSD-style license that can be
@@ -116,6 +116,31 @@ index 0000000..7c5f4b3
 +		    map.offset);
 +}
 +
++/*
++ * The display only reads BGRA, but nearly every Android window, and the buffer SurfaceFlinger
++ * composes into, is asked for as RGBA for the display. Only the GPU touches most of them, and
++ * Mesa goes by the format of the buffer, not of the window: make those BGRA. The rest cannot
++ * be shown in place, so SurfaceFlinger composes them.
++ */
++static void apple_sgx_resolve_format_and_use_flags(struct driver *drv, uint32_t format,
++						   uint64_t use_flags, uint32_t *out_format,
++						   uint64_t *out_use_flags)
++{
++	const uint64_t cpu = BO_USE_SW_READ_OFTEN | BO_USE_SW_READ_RARELY | BO_USE_SW_WRITE_OFTEN |
++			     BO_USE_SW_WRITE_RARELY | BO_USE_CAMERA_READ | BO_USE_CAMERA_WRITE;
++
++	drv_resolve_format_and_use_flags_helper(drv, format, use_flags, out_format, out_use_flags);
++	if (!(*out_use_flags & BO_USE_SCANOUT))
++		return;
++
++	if (*out_format == DRM_FORMAT_ABGR8888 && !(*out_use_flags & cpu))
++		*out_format = DRM_FORMAT_ARGB8888;
++	else if (*out_format == DRM_FORMAT_XBGR8888 && !(*out_use_flags & cpu))
++		*out_format = DRM_FORMAT_XRGB8888;
++	else if (*out_format != DRM_FORMAT_ARGB8888 && *out_format != DRM_FORMAT_XRGB8888)
++		*out_use_flags &= ~BO_USE_SCANOUT;
++}
++
 +const struct backend backend_apple_sgx = {
 +	.name = "apple_sgx",
 +	.init = apple_sgx_init,
@@ -125,7 +150,7 @@ index 0000000..7c5f4b3
 +	.bo_destroy = drv_gem_bo_destroy,
 +	.bo_map = apple_sgx_bo_map,
 +	.bo_unmap = drv_bo_munmap,
-+	.resolve_format_and_use_flags = drv_resolve_format_and_use_flags_helper,
++	.resolve_format_and_use_flags = apple_sgx_resolve_format_and_use_flags,
 +};
 diff --git a/apple_sgx_drm.h b/apple_sgx_drm.h
 new file mode 100644

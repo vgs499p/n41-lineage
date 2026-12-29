@@ -45,6 +45,8 @@ service n41-debug /system/bin/sh /dev/n41-debug.sh
     disabled
 
 on post-fs-data
+    # init.rc has just turned it off again, and there is no ashmem to fall back to
+    setprop sys.use_memfd true
     start n41-debug
 
 # adb over the dock connector
