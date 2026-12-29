@@ -45,10 +45,12 @@ struct Chip {
             if (b[0] == HciSocket::ACL) Put(Bytes(b, b + n));  // send it back
             if (b[0] != HciSocket::COMMAND) continue;
             commands++;
-            Bytes answer(7 + 64);
-            const uint8_t head[] = {4, 0x0e, 68, 1, b[1], b[2], 0};
-            memcpy(answer.data(), head, sizeof(head));
             const int op = b[1] | b[2] << 8;
+            // The kernel refuses answers that are too short; the longest is the name's
+            const uint8_t size = op == 0x0c14 ? 248 : 64;
+            Bytes answer(7 + size);
+            const uint8_t head[] = {4, 0x0e, static_cast<uint8_t>(4 + size), 1, b[1], b[2], 0};
+            memcpy(answer.data(), head, sizeof(head));
             uint8_t* v = &answer[7];
             if (op == 0x1001) { v[0] = 6; v[3] = 6; v[4] = 15; }                      // Bluetooth 4.0, Broadcom
             if (op == 0x1005) { v[0] = 0xfd; v[1] = 3; v[2] = 64; v[3] = 8; v[5] = 1; }  // buffers
