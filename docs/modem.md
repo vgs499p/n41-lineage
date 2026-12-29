@@ -1,9 +1,9 @@
 # The iPhone 5's modem
 
 The kernel can switch the modem on (`kernel/patches/0001-iphone5-modem-power.patch`) and the loader
-(`device/apple/n41/modem/`) sends it its programs. Tried once on an iPhone 5 (GSM, programs of iOS
-8.4.1), from a system in memory with the flash controller off. The modem does not answer as a modem
-yet.
+(`device/apple/n41/modem/`) sends it its programs. On an iPhone 5 (GSM, programs of iOS 8.4.1) it now
+boots and answers QMI, tried from a system in memory with the flash controller off. No network
+interface yet: Linux's `qmi_wwan` does not take its layout.
 
 ## What it is
 
@@ -62,12 +62,27 @@ Orchard's PMU driver does not read input pins correctly.
 - Switched on, the boot ROM appears as 05c6:9008 (`QHSUSB_DLOAD`). Wi-Fi keeps working.
 - It speaks DLOAD (protocol 8, 1536 bytes per write), took `sbl1`, accepted the ticket and then all
   six programs, about 8 s in all. It calls them: rpm 23, sbl2 22, dsp2 12, dsp3 28, dsp1 8, apps 6.
-- As `apps` starts, `device_ready` drops and nothing new appears on USB. A port reset does not help.
-  The SE's driver (linux#376) answers this with its port off and `host_ready` low for 50 ms, then
-  high; the patch now does that on `reenumerate`. **Not yet tried.**
+- As `apps` starts, `device_ready` drops and nothing new appears on USB until the port is reset as
+  the SE's driver does it (`reenumerate`: port off, `host_ready` low 50 ms, high). Then the modem is
+  there as 05c6:9034.
 - HSIC does not show that the modem left. Switched on a second time, the old boot ROM stays listed
   until `reenumerate`. After a failed enumeration the port can stay stuck; `usb1-port2/disable`
   1, then 0, brought it back.
+
+## The running modem (05c6:9034)
+
+| Interfaces | What |
+|---|---|
+| 0, 1 | vendor, two bulk endpoints: serial ports, not tried |
+| 2 | vendor, bulk and interrupt: serial port, not tried |
+| 3+4, 5+6, 7+8, 9+10 | four QMI ports: a vendor control interface with only the interrupt endpoint, then a CDC data interface |
+
+`qmi_wwan` expects one interface with all three endpoints for this ID, so it fails with -22 on 3, 5,
+7 and 9. It needs to pair each control interface with the data interface after it.
+
+`modem/tools/qmi-probe.c` asks over a control interface through usbfs. On 3 and 5: services 0-6, 9-12,
+225, 226 and 228 (CTL, WDS, DMS, NAS, WMS, voice, UIM, among others); firmware 11.80.00; operating
+mode 1 (low power, radio off), which was left as it was; an IMEI is there.
 
 ## Firmware
 
@@ -120,7 +135,7 @@ modem-n41 --off
 ```
 
 Android does not start it by itself. If something goes wrong, it switches the modem off again.
-Afterwards the modem should be 05c6:9034, which Linux's `qmi_wwan` has in its table.
+Afterwards the modem is 05c6:9034.
 
 `modem/test/run.sh` tries it against a made-up modem. Both were written from the same reading of
 Apple's code, so a misreading would not show.
@@ -131,7 +146,7 @@ They are private: never in this repository, CI or a release.
 ## Steps
 
 1. From iOS or its partitions: copy the signed programs and the ticket.
-2. Kernel: power sequence and handshake. The boot ROM appears; the reconnect after loading is open.
-3. Loader: all programs are accepted. Goal: QMI answers.
-4. Data in Linux first (`qmi_wwan`, `rmnet`), then an Android radio HAL (IRadio 1.x) over QMI.
+2. Kernel: power sequence, handshake and the reconnect after loading. Done.
+3. Loader: all programs are accepted and QMI answers. Done.
+4. Data in Linux first (`qmi_wwan` for the split interfaces), then an Android radio HAL (IRadio 1.x) over QMI.
 5. SMS, then calls; calls also need the I2S1 voice path.
