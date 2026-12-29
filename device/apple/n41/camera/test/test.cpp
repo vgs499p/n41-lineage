@@ -215,6 +215,8 @@ int main() {
     CHECK(c.x == 0 && c.w == 1632 && c.h == 918 && c.y == 148);
     c = crop_for(1632, 1216, 640, 480, 2, 1, 1);
     CHECK(c.x + c.w <= 1632 && c.y + c.h <= 1216 && c.h == 608 && c.w == 810);
+    c = crop_for(1920, 1080, 640, 480, 1, 0.5, 0.5);  // the sides are cut off
+    CHECK(c.x == 240 && c.w == 1440 && c.y == 0 && c.h == 1080);
 
     CHECK(HMI.init() == 0);
     CHECK(HMI.get_number_of_cameras() == 2);
@@ -278,8 +280,8 @@ int main() {
     CHECK(android_side.failed_buffers == 0 && android_side.errors == 0 && android_side.disorder == 0);
     CHECK(android_side.ae_state == ANDROID_CONTROL_AE_STATE_CONVERGED);
     CHECK(wrong_bars(bars, 1280, 720, 1, 2, [&](int x, int y) { return of(*t.pool[58], x, y); }) == 0);
-    // 4:3 out of 16:9: the sides are cut off
-    CHECK(wrong_bars(bars, 640, 480, 4 / 3.0, 3, [&](int x, int y) { return of(*t.pool[59], x, y); }) == 0);
+    // The source is 4:3 as well (1600x1200), so this one shows all of it
+    CHECK(wrong_bars(bars, 640, 480, 1, 3, [&](int x, int y) { return of(*t.pool[59], x, y); }) == 0);
 
     // Zoomed in twice, and a photo of that with everything in it
     camera_metadata_t* s = allocate_camera_metadata(80, 2000);
