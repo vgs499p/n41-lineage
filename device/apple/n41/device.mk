@@ -67,6 +67,9 @@ PRODUCT_COPY_FILES += \
     device/apple/n41/etc/firmware-goes-here:$(TARGET_COPY_OUT_VENDOR)/firmware/README \
     frameworks/native/data/etc/android.hardware.touchscreen.multitouch.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.touchscreen.multitouch.xml
 
+PRODUCT_COPY_FILES += \
+    device/apple/n41/seccomp/mediaextractor.policy:$(TARGET_COPY_OUT_VENDOR)/etc/seccomp_policy/mediaextractor.policy
+
 # Wi-Fi
 PRODUCT_PACKAGES += \
     android.hardware.wifi@1.0-service \
