@@ -284,6 +284,9 @@ static void loop_mount(int n, const char *dir, const char *image, const char *ds
 	if ((lfd = open(dev, O_RDONLY | O_CLOEXEC)) < 0 || ioctl(lfd, LOOP_SET_FD, ffd) ||
 	    ioctl(lfd, LOOP_SET_STATUS64, &info))
 		die(dev);
+	/* Or memory holds what is read twice: as the image file and as the files in it */
+	if (ioctl(lfd, LOOP_SET_DIRECT_IO, 1UL))
+		say("%s: no direct reads (%s)\n", dev, strerror(errno));
 	mnt(dev, dst, "ext4", MS_RDONLY, NULL);
 	close(lfd);
 	close(ffd);
