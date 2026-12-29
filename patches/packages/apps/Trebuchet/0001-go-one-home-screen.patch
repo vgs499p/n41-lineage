@@ -1,0 +1,14 @@
+The Go launcher took in the normal launcher's manifest too, so Android found two home screens
+and asked which Trebuchet to use.
+
+--- a/Android.bp
++++ b/Android.bp
+@@ -274,7 +274,7 @@ android_library {
+         "Launcher3CommonDepsLib",
+         "QuickstepResLib",
+     ],
+-    manifest: "quickstep/AndroidManifest-launcher.xml",
++    manifest: "go/AndroidManifest-launcher.xml",
+     additional_manifests: [
+         "go/AndroidManifest.xml",
+         "AndroidManifest-common.xml",
