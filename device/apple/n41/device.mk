@@ -146,3 +146,5 @@ PRODUCT_COPY_FILES += \
 # Remove before anyone else runs this.
 # LineageOS sets ro.adb.secure itself: WITH_ADB_INSECURE in the workflow turns it off.
 PRODUCT_SYSTEM_PROPERTIES += persist.sys.usb.config=adb
+
+DEVICE_PACKAGE_OVERLAYS += device/apple/n41/overlay
