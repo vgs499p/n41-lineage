@@ -172,10 +172,10 @@ bool set_up(int i, Sensor* s) {
     }
     // A buffer left on by a service that died would refuse the changes below
     put(s->dir + "/buffer/enable", "0");
-    // The scales are listed per step of the 16-bit value
+    // The scales are listed per step of the 16-bit value. Setting one axis sets all of them.
     std::string scale = at_least(get(s->dir + "/" + channel + "_scale_available"), chip.range / 32768);
-    if (!scale.empty()) put(s->dir + "/" + channel + "_scale", scale);
-    s->scale = atof(get(s->dir + "/" + channel + "_scale").c_str());
+    if (!scale.empty()) put(s->dir + "/" + channel + "_x_scale", scale);
+    s->scale = atof(get(s->dir + "/" + channel + "_x_scale").c_str());
     if (!(s->scale > 0)) {
         ALOGE("%s: no scale", kSensors[i].name);
         return false;

@@ -15,7 +15,7 @@ new file mode 100644
 index 0000000..7c5f4b3
 --- /dev/null
 +++ b/apple_sgx.c
-@@ -0,0 +1,110 @@
+@@ -0,0 +1,111 @@
 +/*
 + * Apple A5 and A6 PowerVR SGX543 (the apple_sgx DRM driver). Based on vc4.c.
 + * Use of this source code is governed by a BSD-style license that can be
@@ -49,7 +49,8 @@ index 0000000..7c5f4b3
 +	drv_add_combinations(drv, texture_formats, ARRAY_SIZE(texture_formats), &LINEAR_METADATA,
 +			     BO_USE_TEXTURE_MASK);
 +	drv_modify_combination(drv, DRM_FORMAT_NV12, &LINEAR_METADATA,
-+			       BO_USE_HW_VIDEO_DECODER | BO_USE_CAMERA_READ | BO_USE_CAMERA_WRITE);
++			       BO_USE_HW_VIDEO_DECODER | BO_USE_HW_VIDEO_ENCODER |
++				   BO_USE_CAMERA_READ | BO_USE_CAMERA_WRITE);
 +	drv_modify_combination(drv, DRM_FORMAT_R8, &LINEAR_METADATA,
 +			       BO_USE_CAMERA_READ | BO_USE_CAMERA_WRITE);
 +

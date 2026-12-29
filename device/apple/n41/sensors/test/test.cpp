@@ -76,6 +76,7 @@ static Seen watch(sensors_poll_device_1* dev, const float want[2][3], double sec
 
 int main() {
     mount("dev", "/dev", "devtmpfs", 0, nullptr);
+    mkdir("/sys", 0755);
     mount("sys", "/sys", "sysfs", 0, nullptr);
     mkdir("/config", 0755);
     mount("config", "/config", "configfs", 0, nullptr);
