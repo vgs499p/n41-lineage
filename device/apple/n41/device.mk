@@ -70,6 +70,17 @@ PRODUCT_COPY_FILES += \
 PRODUCT_COPY_FILES += \
     device/apple/n41/seccomp/mediaextractor.policy:$(TARGET_COPY_OUT_VENDOR)/etc/seccomp_policy/mediaextractor.policy
 
+# Time for a frame, 20 ms each for the app and for SurfaceFlinger. Over two refreshes in all, so
+# apps get a fourth buffer: with three they waited for one, and drew every other refresh
+PRODUCT_VENDOR_PROPERTIES += \
+    debug.sf.use_phase_offsets_as_durations=1 \
+    debug.sf.late.sf.duration=20000000 \
+    debug.sf.late.app.duration=20000000 \
+    debug.sf.early.sf.duration=20000000 \
+    debug.sf.early.app.duration=20000000 \
+    debug.sf.earlyGl.sf.duration=20000000 \
+    debug.sf.earlyGl.app.duration=20000000
+
 # Wi-Fi
 PRODUCT_PACKAGES += \
     android.hardware.wifi@1.0-service \
