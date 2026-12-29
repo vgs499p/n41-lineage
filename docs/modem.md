@@ -151,7 +151,12 @@ They are private: never in this repository, CI or a release.
 ## Android
 
 Runs on the phone: the modem starts by itself, and Android reads its firmware version and sees the
-network. Not yet tried: a SIM and mobile data in Android.
+network. With a SIM it registers, and pings pass over 3G
+(tried by hand on the second port, with `claro.com.br`). Two things to know:
+
+- "Start network" (WDS 0x0020) is answered at once, and the connection is there some 3 seconds later;
+  until then the settings are refused with error 15.
+- Set the IP family (WDS 0x004D) first.
 
 - `kernel/patches/0003`: `qmi_wwan` pairs each control interface with the data interface after it.
 - `ril/`: the library `rild` loads. SIM, registration, signal, IMEI and one IPv4 data connection over

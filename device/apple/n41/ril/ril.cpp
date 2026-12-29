@@ -27,6 +27,7 @@
 
 using qmi::Bytes;
 using qmi::Reply;
+using qmi::u8;
 
 namespace {
 
@@ -35,7 +36,8 @@ qmi::Device modem;
 std::string interface = "wwan0";
 std::mutex state_lock;
 RIL_RadioState radio = RADIO_STATE_UNAVAILABLE;
-uint32_t session;  // of the data connection, 0 when there is none
+std::recursive_mutex data_lock;  // for the data connection: requests and watch() both change it
+uint32_t session;                // 0 when there is none
 int preferred_network = 0;
 
 void unsol(int code, const void* data = nullptr, size_t size = 0) { env->OnUnsolicitedResponse(code, data, size); }
@@ -128,8 +130,12 @@ void sim_io(const RIL_SIM_IO_v6* io, RIL_Token t) {
     if (io->command == 0xc0) {  // get response: the file's description
         const Reply r = modem.Ask(qmi::UIM, 0x0024, file_request(path, io->fileid));
         const Bytes a = r.at(0x11);
-        if (r.ok && a.size() >= 26 && 26u + qmi::u16(a, 24) <= a.size()) {
-            data.assign(a.begin() + 26, a.begin() + 26 + qmi::u16(a, 24));
+        if (r.ok && a.size() >= 9) {
+            // Android wants it as 2G cards say it (3GPP 51.011, 9.2.1): sizes big-endian, an EF is 4
+            const int size = qmi::u16(a, 0), id = qmi::u16(a, 2), type = u8(a, 4), record = qmi::u16(a, 5);
+            const int structure = type == 2 ? 1 : type == 1 ? 3 : 0;  // linear, cyclic, transparent
+            for (int v : {0, 0, size >> 8, size, id >> 8, id, type > 2 ? 2 : 4, 0, 0, 0, 0, 1, 2, structure, record})
+                data.push_back(v & 0xff);
             ok = true;
         }
     } else if (io->command == 0xb0) {  // read binary
@@ -324,6 +330,7 @@ RIL_Data_Call_Response_v11 describe(int status) {
 }
 
 void stop_data() {
+    std::lock_guard<std::recursive_mutex> guard(data_lock);
     if (!session) return;
     Bytes handle;
     qmi::put16(handle, session & 0xffff);
@@ -336,6 +343,7 @@ void stop_data() {
 
 // strings: technology, profile, APN, user, password, authentication, protocol
 void setup_data(char** strings, int count, RIL_Token t) {
+    std::lock_guard<std::recursive_mutex> guard(data_lock);
     auto at = [&](int i) { return std::string(i < count && strings[i] ? strings[i] : ""); };
     stop_data();
     modem.Ask(qmi::WDS, 0x004d, {{0x01, {4}}});  // IPv4 for this client
@@ -351,7 +359,13 @@ void setup_data(char** strings, int count, RIL_Token t) {
     bool up = false;
     if (r.ok && handle.size() == 4) {
         session = address(handle);
-        const Reply s = modem.Ask(qmi::WDS, 0x002d, {{0x10, {0xff, 0xff, 0, 0}}});
+        // The modem answers at once and connects after: until then it knows no call (error 15)
+        Reply s;
+        for (int i = 0; i < 100; i++) {
+            s = modem.Ask(qmi::WDS, 0x002d, {{0x10, {0xff, 0xff, 0, 0}}});
+            if (s.ok || s.error != 15) break;
+            std::this_thread::sleep_for(std::chrono::milliseconds(300));
+        }
         const uint32_t ip = address(s.at(0x1e)), mask = address(s.at(0x21)), gateway = address(s.at(0x20));
         const Bytes mtu = s.at(0x29);
         call.mtu = mtu.size() == 4 ? address(mtu) : 0;
@@ -371,6 +385,17 @@ void setup_data(char** strings, int count, RIL_Token t) {
     }
     RIL_Data_Call_Response_v11 out = describe(up ? 0 : PDP_FAIL_ERROR_UNSPECIFIED);
     env->OnRequestComplete(t, RIL_E_SUCCESS, &out, sizeof out);
+}
+
+// The network can end the connection too.
+void check_data() {
+    {
+        std::unique_lock<std::recursive_mutex> guard(data_lock, std::try_to_lock);
+        if (!guard || !session || modem.Ask(qmi::WDS, 0x002d).error != 15) return;
+        fprintf(stderr, "n41-ril: the data session ended\n");
+        stop_data();
+    }
+    unsol(RIL_UNSOL_DATA_CALL_LIST_CHANGED);
 }
 
 // --- Requests ---
@@ -416,6 +441,7 @@ void on_request(int request, void* data, size_t size, RIL_Token t) {
         case RIL_REQUEST_SETUP_DATA_CALL: return setup_data(static_cast<char**>(data), size / sizeof(char*), t);
         case RIL_REQUEST_DEACTIVATE_DATA_CALL: stop_data(); return done(t);
         case RIL_REQUEST_DATA_CALL_LIST: {
+            std::lock_guard<std::recursive_mutex> guard(data_lock);
             RIL_Data_Call_Response_v11 out = describe(0);
             return done(t, &out, session ? sizeof out : 0);
         }
@@ -428,6 +454,9 @@ void on_request(int request, void* data, size_t size, RIL_Token t) {
         case RIL_REQUEST_SET_NETWORK_SELECTION_AUTOMATIC:
         case RIL_REQUEST_SCREEN_STATE:
         case RIL_REQUEST_ALLOW_DATA:
+        case RIL_REQUEST_SEND_DEVICE_STATE:
+        case RIL_REQUEST_SET_UNSOLICITED_RESPONSE_FILTER:
+        case RIL_REQUEST_REPORT_STK_SERVICE_IS_RUNNING:
         case RIL_REQUEST_SET_INITIAL_ATTACH_APN:
         case RIL_REQUEST_SET_DATA_PROFILE: return done(t);
         default: return fail(t, RIL_E_REQUEST_NOT_SUPPORTED);
@@ -457,7 +486,11 @@ void watch() {
             if (fd >= 0) modem.Attach(fd), set_radio(RADIO_STATE_OFF);
         } else if (!modem.Ask(qmi::DMS, 0x002d).ok && access("/dev/cdc-wdm0", F_OK)) {
             modem.Close();
-            session = 0;
+            {
+                std::lock_guard<std::recursive_mutex> guard(data_lock);
+                session = 0;
+                call = Call();
+            }
             set_radio(RADIO_STATE_UNAVAILABLE);
         } else {
             const Card c = card();
@@ -470,6 +503,7 @@ void watch() {
                 unsol(RIL_UNSOL_RESPONSE_SIM_STATUS_CHANGED);
                 unsol(RIL_UNSOL_RESPONSE_VOICE_NETWORK_STATE_CHANGED);
             }
+            check_data();
             RIL_SignalStrength_v10 v = signal_strength(asu);
             unsol(RIL_UNSOL_SIGNAL_STRENGTH, &v, sizeof v);
         }

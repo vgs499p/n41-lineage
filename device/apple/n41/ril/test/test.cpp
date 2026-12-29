@@ -21,6 +21,9 @@ qmi::Tlvs answer(int service, int message) {
     if (service == 3 && message == 0x24) t[0x01] = {1, 0, 1, 2, 1, 5}, t[0x12] = {0xd4, 0x02, 5, 0, 5, 'C', 'l', 'a', 'r', 'o'};
     if (service == 3 && message == 0x20) t[0x01] = {uint8_t(-83), 5};
     if (service == 1 && message == 0x20) t[0x01] = le32(0x01020304);
+    if (service == 11 && message == 0x24) t[0x11] = {129, 0, 0x42, 0x6f, 2, 43, 0, 3, 0};  // three records of 43
+    static int asked;
+    if (service == 1 && message == 0x2d && ++asked < 3) return {{0x02, {1, 0, 15, 0}}};  // not connected yet
     if (service == 1 && message == 0x2d) {
         t[0x1e] = le32(0x0a010203), t[0x20] = le32(0x0a010201), t[0x21] = le32(0xfffffffc);
         t[0x15] = le32(0x08080808), t[0x16] = le32(0x08080404), t[0x29] = le32(1430);
@@ -73,6 +76,8 @@ void complete(RIL_Token, RIL_Errno e, void* data, size_t size) {
         auto* c = static_cast<RIL_CardStatus_v6*>(data);
         strings = {std::to_string(c->card_state), std::to_string(c->num_applications), std::to_string(c->applications[0].app_type),
                    std::to_string(c->applications[0].app_state), c->applications[0].aid_ptr};
+    } else if (request_now == RIL_REQUEST_SIM_IO) {
+        last = static_cast<RIL_SIM_IO_Response*>(data)->simResponse;
     } else if (request_now == RIL_REQUEST_SIGNAL_STRENGTH) {
         last = std::to_string(static_cast<RIL_SignalStrength_v10*>(data)->GW_SignalStrength.signalStrength);
     }
@@ -99,6 +104,10 @@ int main() {
     assert((strings == V{"1", "1", "2", "5", "A087"}));
     ask(RIL_REQUEST_GET_IMSI);
     assert(last == "724051234567890");
+    char path[] = "3F007FFF";
+    RIL_SIM_IO_v6 io = {0xc0, 0x6f42, path, 0, 0, 15, nullptr, nullptr, nullptr};
+    ask(RIL_REQUEST_SIM_IO, &io, sizeof io);
+    assert(last == "000000816F42040000000001020" "12B");
     ask(RIL_REQUEST_DATA_REGISTRATION_STATE);
     assert(strings.size() == 6 && strings[0] == "1" && strings[3] == "3" && strings[5] == "1");
     ask(RIL_REQUEST_VOICE_REGISTRATION_STATE);
