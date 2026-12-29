@@ -100,11 +100,14 @@ int main(int argc, char **argv)
 {
 	struct binder_version v = { 0 };
 	struct stat a, b;
+	char word[4];
 	int fd;
 
 	check("called with selinux_setup", argc == 2 && !strcmp(argv[1], "selinux_setup"));
 	check("FIRST_STAGE_STARTED_AT", getenv("FIRST_STAGE_STARTED_AT") != NULL);
 	check("vendor image", !access("/vendor/marker", R_OK));
+	fd = open("/vendor/replaced", O_RDONLY);
+	check("replaced file", fd >= 0 && read(fd, word, 3) == 3 && !memcmp(word, "new", 3));
 	check("firmware folder", !access("/vendor/firmware/marker", R_OK));
 	fd = open("/data/written", O_CREAT | O_WRONLY, 0600);
 	check("/data is writable", fd >= 0 && write(fd, "x", 1) == 1);

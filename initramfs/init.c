@@ -15,6 +15,7 @@
 #include <dirent.h>
 #include <errno.h>
 #include <fcntl.h>
+#include <ftw.h>
 #include <grp.h>
 #include <linux/loop.h>
 #include <poll.h>
@@ -289,6 +290,24 @@ static void loop_mount(int n, const char *dir, const char *image, const char *ds
 	say("%s on %s\n", file, dst);
 }
 
+/* Bring-up: a file /over/PATH of the initramfs, or n41.dir/over/PATH on the flash, is shown
+ * in place of /PATH of the images. */
+static size_t over_length;
+
+static int over(const char *path, const struct stat *st, int type, struct FTW *f)
+{
+	char target[512];
+
+	(void)st;
+	(void)f;
+	if (type == FTW_F) {
+		snprintf(target, sizeof(target), "/system%s", path + over_length);
+		say("%s in place of the image's: %s\n", target,
+		    mount(path, target, NULL, MS_BIND, NULL) ? strerror(errno) : "ok");
+	}
+	return 0;
+}
+
 int main(void)
 {
 	static char cmdline[4096];
@@ -296,7 +315,7 @@ int main(void)
 	gid_t groups[] = { AID_READPROC };
 	struct timespec now;
 	struct stat st;
-	int fd, i;
+	int fd, i, debug;
 
 	clock_gettime(CLOCK_BOOTTIME, &now);
 	umask(0);
@@ -347,11 +366,20 @@ int main(void)
 	else
 		say("no /lib/firmware on %s: no GPU\n", dev);
 
+	over_length = strlen("/over");
+	nftw("/over", over, 8, FTW_PHYS);
+	snprintf(path, sizeof(path), "/host%s/over", dir);
+	over_length = strlen(path);
+	nftw(path, over, 8, FTW_PHYS);
+
 	snprintf(path, sizeof(path), "/host%s/data", dir);
 	if (mkdir(path, 0771) && errno != EEXIST)
 		die(path);
 	mnt(path, "/system/data", NULL, MS_BIND, NULL);
 	mnt(NULL, "/system/data", NULL, MS_BIND | MS_REMOUNT | MS_NOSUID | MS_NODEV | MS_NOATIME, NULL);
+
+	/* Bring-up: a script for the service n41-debug, in an initramfs that has one */
+	debug = open("/debug.sh", O_RDONLY | O_CLOEXEC);
 
 	/* The images are the root from here. /host stays mounted out of sight. */
 	umount2("/proc", MNT_DETACH);
@@ -365,6 +393,16 @@ int main(void)
 	setenv("PATH", "/product/bin:/apex/com.android.runtime/bin:/apex/com.android.art/bin:"
 		       "/system_ext/bin:/system/bin:/system/xbin:/odm/bin:/vendor/bin:/vendor/xbin", 1);
 	mnt("tmpfs", "/dev", "tmpfs", MS_NOSUID, "mode=0755");
+	if (debug >= 0) {
+		static char script[16384];
+		ssize_t n = read(debug, script, sizeof(script));
+
+		fd = open("/dev/n41-debug.sh", O_WRONLY | O_CREAT | O_CLOEXEC, 0644);
+		if (n <= 0 || fd < 0 || write(fd, script, n) != n)
+			say("no debug script\n");
+		close(fd);
+		close(debug);
+	}
 	mkdir("/dev/pts", 0755);
 	mkdir("/dev/socket", 0755);
 	mkdir("/dev/dm-user", 0755);

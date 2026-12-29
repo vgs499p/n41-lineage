@@ -30,11 +30,22 @@ on boot
 
 # The first stage already runs this gadget, with a serial port that carries the kernel's
 # messages (initramfs/init.c). A function cannot be added while it is on the bus, so the
-# system's own rule for adb fails then: this one, which runs after it, takes it off first.
+# system's own rule for adb fails: take it off first, once, and put it back with both.
+# (The kernel wants an empty line for that, which init's "write" cannot say.)
 on property:sys.usb.ffs.ready=1 && property:sys.usb.config=adb && property:sys.usb.configfs=1
-    write /config/usb_gadget/g1/UDC "\n"
-    symlink /config/usb_gadget/g1/functions/ffs.adb /config/usb_gadget/g1/configs/b.1/f1
-    write /config/usb_gadget/g1/UDC ${sys.usb.controller}
+    exec_background u:r:su:s0 root root -- /system/bin/sh -c "cd /config/usb_gadget/g1; [ -e configs/b.1/f1 ] || { echo > UDC; ln -s /config/usb_gadget/g1/functions/ffs.adb configs/b.1/f1; }; grep -q . UDC || echo ${sys.usb.controller} > UDC"
+
+# Bring-up only: a script the first stage takes from an initramfs that has /debug.sh
+service n41-debug /system/bin/sh /dev/n41-debug.sh
+    class core
+    user root
+    group root
+    seclabel u:r:su:s0
+    oneshot
+    disabled
+
+on post-fs-data
+    start n41-debug
 
 # adb over the dock connector
 on boot

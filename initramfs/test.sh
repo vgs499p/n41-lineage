@@ -8,7 +8,7 @@ w=$(mktemp -d); trap 'rm -rf "$w"' EXIT
 ${CC:-arm-linux-gnueabihf-gcc} ${UAPI:+-isystem $UAPI} -D_GNU_SOURCE -static -Os -s -Wall -o "$w/init" "$here/test-init.c"
 mkdir -p "$w"/s/{dev,proc,sys,mnt,config,data,vendor,debug_ramdisk,second_stage_resources,system/bin} "$w"/v/firmware "$w"/d/android "$w"/d/usr/lib/firmware
 ln -s usr/lib "$w/d/lib"
-cp "$w/init" "$w/s/system/bin/init"; touch "$w/v/marker" "$w/d/usr/lib/firmware/marker"
+cp "$w/init" "$w/s/system/bin/init"; echo old > "$w/v/replaced"; mkdir -p "$w/d/android/over/vendor"; echo new > "$w/d/android/over/vendor/replaced"; touch "$w/v/marker" "$w/d/usr/lib/firmware/marker"
 image() { rm -f "$2"; truncate -s "$3" "$2"; mke2fs -q -t ext4 -d "$1" "$2"; }
 image "$w/s" "$w/d/android/system.img" 16M
 image "$w/v" "$w/d/android/vendor.img" 8M
