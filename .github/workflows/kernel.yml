@@ -57,6 +57,13 @@ jobs:
           cp arch/arm/boot/zImage "$RUNNER_TEMP/zImage-test-only"
           (cd "$GITHUB_WORKSPACE" && gh release upload stage-kernel --clobber "$RUNNER_TEMP/zImage-test-only")
           failed=0
+          # The first stage's log over USB, with a made-up cable between the two ends
+          scripts/config -e USB_DUMMY_HCD -e USB_ACM
+          make ARCH=arm LLVM="$LLVM" olddefconfig >/dev/null
+          grep -x CONFIG_USB_DUMMY_HCD=y .config; grep -x CONFIG_USB_ACM=y .config
+          make ARCH=arm LLVM="$LLVM" -j"$(nproc)" zImage >/dev/null
+          USB=1 UAPI="$RUNNER_TEMP/uapi/include" bash "$GITHUB_WORKSPACE/initramfs/test.sh" \
+            arch/arm/boot/zImage "$RUNNER_TEMP/kernel/initramfs.cpio" || failed=1
           for hal in audio sensors bluetooth camera; do
             bash "$GITHUB_WORKSPACE/device/apple/n41/$hal/test/run.sh" "$RUNNER_TEMP/zImage-test-only" || failed=1
           done

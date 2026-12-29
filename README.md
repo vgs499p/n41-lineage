@@ -42,6 +42,9 @@ start it without an entry, from RAM.
 If the first stage fails, it says why on the screen and restarts the phone after a minute.
 Each start on an installed system leaves the kernel's messages in `/android/boot.log` (the one
 before in `boot.log.old`), for reading from Linux after Android did not come up.
+
+The same messages come live over the dock connector, as a serial port that stays beside `adb`.
+On a Mac, while the phone starts: `cat /dev/cu.usbmodem*`.
 SELinux is permissive and adb needs no confirmation: bring-up settings, not for daily use.
 
 ## What to expect

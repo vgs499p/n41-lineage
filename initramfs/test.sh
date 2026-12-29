@@ -30,3 +30,5 @@ e2fsck -fy "$w/after" > /dev/null || true
 debugfs -R 'cat /android/boot.log' "$w/after" 2>/dev/null > "$w/boot.log"
 grep -aq 'TEST RESULT PASS' "$w/boot.log" || { echo "boot.log lacks the kernel's messages"; exit 1; }
 echo "boot.log: $(wc -l < "$w/boot.log") lines"
+# USB=1: the kernel has a made-up cable, so the serial port must have been tried
+[[ -z ${USB:-} ]] || grep -aq 'TEST ok: log over USB after the change' "$w/log" || { echo "the USB log was not tried"; exit 1; }

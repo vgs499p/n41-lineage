@@ -7,7 +7,9 @@
  *   n41.dir=/android             folder on it with system.img, vendor.img and data/
  *
  * The kernel's messages of each start are kept in n41.dir/boot.log (the start before in
- * boot.log.old), to be read from another system when Android did not come up.
+ * boot.log.old), to be read from another system when Android did not come up. They are also
+ * sent live to a computer on the dock connector, as a serial port (USB ACM) that stays when
+ * Android adds adb to the same gadget (init.n41.rc).
  */
 #define _GNU_SOURCE
 #include <dirent.h>
@@ -26,6 +28,7 @@
 #include <sys/reboot.h>
 #include <sys/stat.h>
 #include <sys/sysmacros.h>
+#include <termios.h>
 #include <time.h>
 #include <unistd.h>
 
@@ -162,6 +165,111 @@ static void keep_log(const char *dir)
 	_exit(0);
 }
 
+static void put(const char *path, const char *value)
+{
+	int fd = open(path, O_WRONLY | O_CLOEXEC);
+
+	if (fd < 0 || write(fd, value, strlen(value)) < 0)
+		say("%s: %s\n", path, strerror(errno));
+	if (fd >= 0)
+		close(fd);
+}
+
+/* A serial port that writes raw, so that nothing comes back to it as an echo. */
+static int open_port(void)
+{
+	struct termios t;
+	int fd = open("/log.tty", O_WRONLY | O_NOCTTY | O_CLOEXEC);
+
+	if (fd >= 0 && !tcgetattr(fd, &t)) {
+		cfmakeraw(&t);
+		tcsetattr(fd, TCSANOW, &t);
+	}
+	return fd;
+}
+
+#define GADGET "/config/usb_gadget/g1"
+
+/* The gadget Android's init will find and add adb to, and a process that feeds its serial
+ * port. A computer that is not reading yet gets what the kernel still remembers. */
+static void usb_log(void)
+{
+	char udc[128] = "", rec[8192];
+	struct stat st;
+	int i, in, out = -1;
+
+	mkdir("/config", 0755);
+	if (mount("none", "/config", "configfs", 0, NULL))
+		return;
+	mkdir(GADGET, 0770);
+	put(GADGET "/idVendor", "0x18d1");
+	put(GADGET "/idProduct", "0x4ee7");
+	/* Several functions, each described by its interfaces */
+	put(GADGET "/bDeviceClass", "0xEF");
+	put(GADGET "/bDeviceSubClass", "0x02");
+	put(GADGET "/bDeviceProtocol", "0x01");
+	mkdir(GADGET "/strings/0x409", 0770);
+	put(GADGET "/strings/0x409/serialnumber", "n41");
+	put(GADGET "/strings/0x409/product", "iPhone 5");
+	mkdir(GADGET "/functions/acm.log", 0770);
+	mkdir(GADGET "/configs/b.1", 0770);
+	/* Android removes f1 to f3 when it changes functions; this name stays. */
+	if (symlink(GADGET "/functions/acm.log", GADGET "/configs/b.1/log"))
+		say("no USB log: %s\n", strerror(errno));
+
+	for (i = 0; i < 30 && !udc[0]; i++) {
+		DIR *d = opendir("/sys/class/udc");
+		struct dirent *e;
+
+		while (d && !udc[0] && (e = readdir(d)))
+			if (e->d_name[0] != '.')
+				snprintf(udc, sizeof(udc), "%.*s", (int)sizeof(udc) - 1, e->d_name);
+		if (d)
+			closedir(d);
+		if (!udc[0])
+			usleep(100000);
+	}
+	if (udc[0])
+		put(GADGET "/UDC", udc);
+	umount2("/config", MNT_DETACH);
+	/* A node of its own: /dev is taken down before Android starts. */
+	for (i = 0; udc[0] && i < 20 && stat("/dev/ttyGS0", &st); i++)
+		usleep(100000);
+	if (!udc[0] || stat("/dev/ttyGS0", &st) || mknod("/log.tty", S_IFCHR | 0600, st.st_rdev)) {
+		say("no USB log\n");
+		return;
+	}
+	in = open("/dev/kmsg", O_RDONLY | O_CLOEXEC);
+	if (in < 0 || fork()) {
+		close(in);
+		return;
+	}
+	setsid();
+	for (;;) {
+		ssize_t n = read(in, rec, sizeof(rec)), done = 0;
+
+		if (n < 0 && errno == EPIPE)
+			continue;
+		if (n <= 0)
+			_exit(0);
+		while (done < n) {
+			ssize_t w = out < 0 ? -1 : write(out, rec + done, n - done);
+
+			if (w > 0) {
+				done += w;
+				continue;
+			}
+			/* Hung up: the gadget was taken off the bus to change it. */
+			if (out >= 0) {
+				close(out);
+				usleep(500000);
+			}
+			while ((out = open_port()) < 0)
+				usleep(500000);
+		}
+	}
+}
+
 static void loop_mount(int n, const char *dir, const char *image, const char *dst)
 {
 	char dev[32], file[256];
@@ -201,6 +309,7 @@ int main(void)
 	kmsg = open("/dev/kmsg", O_WRONLY | O_CLOEXEC);
 	mnt("proc", "/proc", "proc", 0, NULL);
 	mnt("sysfs", "/sys", "sysfs", 0, NULL);
+	usb_log();
 
 	fd = open("/proc/cmdline", O_RDONLY | O_CLOEXEC);
 	if (fd < 0 || read(fd, cmdline, sizeof(cmdline) - 1) < 0)

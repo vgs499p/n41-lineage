@@ -39,7 +39,7 @@ sort-key lineage
 linux /$token/$version/linux
 initrd /$token/$version/initrd
 devicetree /$token/$version/s5l8950x-n41.dtb
-options root=PARTUUID=$uuid n41.dir=/android firmware_class.path=/vendor/firmware androidboot.hardware=n41 androidboot.selinux=permissive androidboot.usbcontroller=36100000.usb androidboot.boot_devices=none androidboot.verifiedbootstate=orange
+options root=PARTUUID=$uuid n41.dir=/android firmware_class.path=/vendor/firmware androidboot.hardware=n41 androidboot.selinux=permissive androidboot.usbcontroller=36100000.usb log_buf_len=4M androidboot.boot_devices=none androidboot.verifiedbootstate=orange
 architecture arm
 X
 sync; mv "$entry.tmp" "$entry"; sync
