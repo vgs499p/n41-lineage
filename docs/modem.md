@@ -1,6 +1,7 @@
 # The iPhone 5's modem
 
-Research only: nothing here has been run on an iPhone 5.
+The kernel can switch the modem on (`kernel/patches/0001-iphone5-modem-power.patch`). Nothing here
+has been run on an iPhone 5 yet.
 
 ## What it is
 
@@ -27,6 +28,33 @@ numbers Linux already uses.
 | remote_wake, time_sync, uart1_rts | GPIO 10, 43, 26 |
 | voice | I2S1, `baseband-voice` |
 
+Of the ADT's pin flags, 0x100 is active high and 0x1 an output. `bb_rst`, `bb_pmu_rst` and
+`radio_on` have neither: they idle as inputs and are only pulled low. LDO 14 is PMU register 0x22
+bit 0x10 (AppleD1972PMU's table, 12H321 0x80d17ec8). Bit 5 of the usb-complex register switches
+port 2's clock off.
+
+## Switching it on
+
+From AppleBasebandN41 and its parents in 12H321, with the times of the ADT's `config`:
+
+1. `host_ready`, `hsic_ready` low, LDO 14 off, UART RTS low; 1000 ms.
+2. `bb_pmu_rst` and `bb_rst` held, `bb_on` low; at least 131 ms.
+3. `bb_on` high, 37 ms, both resets released, 100 ms.
+4. `radio_on` pulled for 500 ms, like a power key. `reset_det` should then show it running.
+5. LDO 14 on, `hsic_ready` high, 20 ms, `host_ready` high. The modem answers on `device_ready`
+   and should appear on USB port 2.
+
+The driver does this when asked, never by itself:
+
+```
+echo 1 > /sys/bus/platform/devices/baseband/modem_power
+dmesg | grep baseband
+```
+
+Hoped for: `on USB as 05c6:9008`, the boot ROM waiting for its program. Unlike the SE's driver it
+leaves the USB controller to `ehci-platform`, because Wi-Fi is on it too. `pmu_exton` is not used:
+Orchard's PMU driver does not read input pins correctly.
+
 ## Firmware
 
 `Mav5-8.02.00.Release.bbfw` in the IPSW: `sbl1 sbl2 rpm apps dsp1 dsp2 dsp3` and `restoresbl1`
@@ -42,9 +70,8 @@ They are private: never in this repository, CI or a release.
 ## Steps
 
 1. From iOS or its partitions: find which per-phone modem files exist, and copy them.
-2. Kernel: power sequence and handshake as in linux#376, but as a child of the existing EHCI host.
-   Wi-Fi shares that host, so the SE's driver, which owns its controller, cannot be used as it is.
-   First goal: the modem's boot ROM appears on USB.
+2. Kernel: power sequence and handshake. Written; to be tried on a phone. Goal: the modem's boot
+   ROM appears on USB, and Wi-Fi still works.
 3. Loader: Sahara with the Mav5's image list. Goal: QMI answers.
 4. Data in Linux first (`qmi_wwan`, `rmnet`), then an Android radio HAL (IRadio 1.x) over QMI.
 5. SMS, then calls; calls also need the I2S1 voice path.
