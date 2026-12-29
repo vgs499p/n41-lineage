@@ -82,7 +82,12 @@ Orchard's PMU driver does not read input pins correctly.
 
 `modem/tools/qmi-probe.c` asks over a control interface through usbfs. On 3 and 5: services 0-6, 9-12,
 225, 226 and 228 (CTL, WDS, DMS, NAS, WMS, voice, UIM, among others); firmware 11.80.00; operating
-mode 1 (low power, radio off), which was left as it was; an IMEI is there.
+mode 1 (low power, radio off) after starting; an IMEI is there.
+
+With a data SIM of Claro Brazil: DMS set operating mode 0 (online), UIM card status "ready", NAS
+registered on 724/05 over UMTS (not LTE; not looked into) with data attached, and a WDS data session
+opened with APN `claro.com.br` and was closed again. No traffic went over it: that needs the network
+interface.
 
 ## Firmware
 

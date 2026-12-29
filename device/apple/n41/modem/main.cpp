@@ -27,6 +27,15 @@ static bool tell(const char* file, const char* value) {
     return ok;
 }
 
+// Whether the modem has power. HSIC does not show that it left, so it stays listed once switched off.
+static bool powered() {
+    std::ifstream f(kDriver + "state");
+    std::string word;
+    int on = 0;
+    f >> word >> on;
+    return on;
+}
+
 static int hex_of(const std::string& path) {
     std::ifstream f(path);
     int v = -1;
@@ -102,7 +111,7 @@ int main(int argc, char** argv) {
         printf("the modem's files are complete and signed\n");
         return 0;
     }
-    if (!usb_device(kBooted).empty()) {
+    if (powered() && !usb_device(kBooted).empty()) {
         printf("the modem is running already\n");
         return 0;
     }
