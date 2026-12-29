@@ -84,6 +84,7 @@ jobs:
           for p in "$GITHUB_WORKSPACE"/kernel/patches/*.patch; do git apply --index "$p"; done
           printf 'CONFIG_%s=y\n' KUNIT COMPILE_TEST MTD BLOCK OF HAS_DMA MTD_APPLE_SFTL MTD_APPLE_SFTL_KUNIT_TEST \
             MTD_APPLE_H2FMI MTD_APPLE_H2FMI_KUNIT_TEST > "$RUNNER_TEMP/kunitconfig"
+          set -o pipefail
           python3 tools/testing/kunit/kunit.py run --arch=arm --make_options LLVM=-18 --kunitconfig="$RUNNER_TEMP/kunitconfig" \
             --build_dir="$RUNNER_TEMP/kunit" --jobs="$(nproc)" --timeout=900 | tee "$RUNNER_TEMP/log"
           grep -q 'PASSED.*n41_cut_reclaim' "$RUNNER_TEMP/log"
