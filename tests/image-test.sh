@@ -43,7 +43,7 @@ ranges = [[i * 9, 3] for i in range(9000)]   # a large map must not slow the pho
     'firmware': {'path': '/run/orchard/firmware.tar.gz', 'bytes': len(fw), 'sha256': hashlib.sha256(fw).hexdigest()},
     'entry': {'id': 'android', 'title': r['name'], 'options': r['cmdline'] + ' fbcon=map:9', 'devicetree': pathlib.Path(next((run / '../new/usr/lib/modules').glob('*/dtb/*'))).name}}))
 P
-time env -i chroot "$n" python3 /run/orchard/install_device.py finish /run/orchard/plan.json 2>"$w/log" | tee "$w/events" || { cat "$w/log"; exit 1; }
+time env -i PATH=/usr/sbin:/usr/bin:/sbin:/bin chroot "$n" python3 /run/orchard/install_device.py finish /run/orchard/plan.json 2>"$w/log" | tee "$w/events" || { cat "$w/log"; exit 1; }
 cat "$w/log"
 tail -1 "$w/events" | grep -qx '{"event": "finished"}'
 cat "$n"/boot/loader/entries/*.conf "$n/boot/loader/loader.conf"; find "$n/boot" "$n/android" "$n/usr/lib/firmware" -type f -printf '%M %u %s %P\n'
