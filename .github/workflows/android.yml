@@ -47,6 +47,7 @@ jobs:
       SOONG_NINJA: ninja          # resuming relies on ninja's mtime checks
       BUILD_USERNAME: builder     # the same in every job, or build info counts as changed
       BUILD_HOSTNAME: github-ci
+      WITH_ADB_INSECURE: "true"   # bring-up only, see device.mk
       JOB_BUDGET_MIN: "350"
       PACK_RESERVE_MIN: "50"
     steps:

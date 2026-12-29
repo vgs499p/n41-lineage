@@ -116,6 +116,5 @@ PRODUCT_COPY_FILES += \
 
 # Bring-up only: adb without a confirmation on a screen that may not work yet.
 # Remove before anyone else runs this.
-PRODUCT_SYSTEM_PROPERTIES += \
-    ro.adb.secure=0 \
-    persist.sys.usb.config=adb
+# LineageOS sets ro.adb.secure itself: WITH_ADB_INSECURE in the workflow turns it off.
+PRODUCT_SYSTEM_PROPERTIES += persist.sys.usb.config=adb
