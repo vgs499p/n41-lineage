@@ -1,0 +1,4 @@
+# init starts nothing without a domain of its own, also while SELinux only warns
+type modem_n41, domain;
+type modem_n41_exec, exec_type, vendor_file_type, file_type;
+init_daemon_domain(modem_n41)

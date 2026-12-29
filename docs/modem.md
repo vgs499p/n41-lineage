@@ -9,7 +9,7 @@ Qualcomm MDM9615M, "Mav5". Orchard's kernel leaves it unclaimed. The nearest one
 iPhone SE's Mav10 (MDM9625M): [linux#376](https://github.com/OrchardLinux/linux/pull/376) (open)
 and [cellular-mav10](https://github.com/Yojx21/cellular-mav10) report LTE registration and mobile
 data. Both phones' device trees call the modem `baseband,n41`, and both use HSIC (USB without the
-cable), so the iPhone 5 should need the same kind of driver and loader.
+cable), so the iPhone 5 needs the same kind of driver; its loader is a different one.
 
 ## Wiring
 
@@ -58,20 +58,67 @@ Orchard's PMU driver does not read input pins correctly.
 ## Firmware
 
 `Mav5-8.02.00.Release.bbfw` in the IPSW: `sbl1 sbl2 rpm apps dsp1 dsp2 dsp3` and `restoresbl1`
-(`.mbn`). The SE's has a different set, so its loader's image numbers do not simply carry over.
+(`.mbn`). The modem keeps only settings and calibration, in a small flash of its own. The host
+sends the programs each time it is switched on.
 
-On the SE the host sends the images at every boot over Sahara with Apple's additions, plus files
-made for that one phone: a ticket (`bbticket.der`), `efs1.bin` and calibration. Whether the Mav5
-works the same way, or keeps part of this in flash of its own, is not known yet.
+What follows is from the restore ramdisk's `libBBUpdaterDynamic` (12H321; `BBUEURLoader`,
+`BBUEUR4Programmer`, `BBUEUR4UpdateSource`). It differs from the SE's modem.
+
+1. **`sbl1`, to the boot ROM (05c6:9008)**, over Qualcomm's older DLOAD protocol, not Sahara.
+   Frames are `7e`, payload, CRC-16/X-25, `7e`, with `7d` as the escape.
+
+   | Send | Answer |
+   |---|---|
+   | `07` | `08`, version, lowest version, most bytes per write (16 bits), ... |
+   | `0f`, address (32 bits), length (16 bits), data | `02`, or `03` and a reason (16 bits) |
+   | `05`, address (32 bits) | the same |
+
+   Numbers are big-endian. The whole file, header included, goes to 0x2a000000 and starts there.
+2. **The rest over Sahara**, one session each: `rpm sbl2 dsp2 dsp3 dsp1 apps`. The modem asks for
+   offsets and lengths. The host's hello repeats the modem's version and mode; the first spare
+   word is 0 for an iPhone 5.
+3. **Sessions of mode 0x100, Apple's own**, come between these:
+
+   | Modem | Host |
+   |---|---|
+   | `a0` settings query | `a1`: 0, then 0x4943 (stay on HSIC) if the hello's sixth word is 3 or more |
+   | `a2` ticket query, with the most bytes it takes | `a3` and `bbticket.der` |
+   | `a5` hashes | `a6`: 1 |
+   | `a4` end | Sahara's "done" |
+
+   A 1 in `a1` erases the modem's settings, **calibration included**. The loader has no way to send it.
+
+There is no `efs1.bin` to send, unlike on the SE.
+
+### The loader
+
+`device/apple/n41/modem/`. It reads `sbl1.mbn` and so on, and `bbticket.der`, from
+`/data/vendor/modem`. They have to be the copies iOS keeps in
+`/usr/local/standalone/firmware/Baseband/Mav5`: those are signed for the one phone, while the IPSW's
+have an empty signature, which the loader refuses. The list above is from 8.4.1; other versions of
+iOS may bring other programs.
+
+```
+modem-n41 --check     # only looks at the files
+start modem-n41       # switches the modem on and sends them
+dmesg | tail -50      # what it reports, next to its driver
+modem-n41 --off
+```
+
+Android does not start it by itself. If something goes wrong, it switches the modem off again.
+Afterwards the modem should be 05c6:9034, which Linux's `qmi_wwan` has in its table.
+
+`modem/test/run.sh` tries it against a made-up modem. Both were written from the same reading of
+Apple's code, so a misreading would not show.
 
 **Back up the iOS partitions before erasing them.** Files like these cannot be downloaded again.
 They are private: never in this repository, CI or a release.
 
 ## Steps
 
-1. From iOS or its partitions: find which per-phone modem files exist, and copy them.
+1. From iOS or its partitions: copy the signed programs and the ticket.
 2. Kernel: power sequence and handshake. Written; to be tried on a phone. Goal: the modem's boot
    ROM appears on USB, and Wi-Fi still works.
-3. Loader: Sahara with the Mav5's image list. Goal: QMI answers.
+3. Loader. Written; to be tried on a phone. Goal: QMI answers.
 4. Data in Linux first (`qmi_wwan`, `rmnet`), then an Android radio HAL (IRadio 1.x) over QMI.
 5. SMS, then calls; calls also need the I2S1 voice path.

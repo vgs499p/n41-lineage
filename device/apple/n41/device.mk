@@ -101,6 +101,9 @@ PRODUCT_COPY_FILES += \
     frameworks/native/data/etc/android.hardware.camera.front.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.camera.front.xml \
     frameworks/native/data/etc/android.hardware.camera.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.camera.xml
 
+# Sends the modem its programs, by hand for now (modem/, docs/modem.md)
+PRODUCT_PACKAGES += modem-n41
+
 # Motion sensors (sensors/)
 PRODUCT_PACKAGES += \
     android.hardware.sensors@1.0-impl \

@@ -37,6 +37,8 @@ jobs:
           for f in zImage n41.dtb config.txt initramfs.cpio qemu.log; do [[ ! -f $f ]] || files+=("$PWD/$f"); done
           (( ${#files[@]} )) || exit 0
           cd "$GITHUB_WORKSPACE" && bash scripts/publish-stage.sh stage-kernel "${files[@]}"
+      - name: Try the modem's loader
+        run: bash device/apple/n41/modem/test/run.sh
       # Not the published kernel: the same one plus a virtual sound card to record from and
       # an I2C bus and a Bluetooth port for made-up chips, and two virtual cameras.
       - name: Try the sound, sensor, Bluetooth and camera HALs

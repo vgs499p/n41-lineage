@@ -1,0 +1,11 @@
+on post-fs-data
+    mkdir /data/vendor/modem 0700 root root
+
+# By hand for now: "start modem-n41"; it reports to the kernel log, where its driver does too
+service modem-n41 /vendor/bin/modem-n41
+    class late_start
+    user root
+    group root
+    stdio_to_kmsg
+    oneshot
+    disabled
