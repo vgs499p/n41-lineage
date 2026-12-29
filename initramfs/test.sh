@@ -24,3 +24,9 @@ timeout 100 qemu-system-arm -M virt -cpu cortex-a15 -smp 2 -m 1024 -nographic -n
 grep -aE 'n41-init|TEST|panic|Oops|rust' "$w/log" || tail -40 "$w/log"
 [[ -z ${LOG:-} ]] || cp "$w/log" "$LOG"
 grep -aq 'TEST RESULT PASS' "$w/log"
+# The log the first stage keeps, as another system would find it after the restart
+dd if="$w/disk.img" of="$w/after" bs=512 skip=2048 status=none
+e2fsck -fy "$w/after" > /dev/null || true
+debugfs -R 'cat /android/boot.log' "$w/after" 2>/dev/null > "$w/boot.log"
+grep -aq 'TEST RESULT PASS' "$w/boot.log" || { echo "boot.log lacks the kernel's messages"; exit 1; }
+echo "boot.log: $(wc -l < "$w/boot.log") lines"

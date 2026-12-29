@@ -5,6 +5,9 @@
  * Kernel command line:
  *   root=PARTUUID=...           the ext4 partition, as Orchard's boot contract has it (or a device)
  *   n41.dir=/android             folder on it with system.img, vendor.img and data/
+ *
+ * The kernel's messages of each start are kept in n41.dir/boot.log (the start before in
+ * boot.log.old), to be read from another system when Android did not come up.
  */
 #define _GNU_SOURCE
 #include <dirent.h>
@@ -12,6 +15,7 @@
 #include <fcntl.h>
 #include <grp.h>
 #include <linux/loop.h>
+#include <poll.h>
 #include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -112,6 +116,52 @@ static int by_partuuid(const char *uuid, char *dev, size_t size)
 	return found;
 }
 
+/* A process of its own that stays behind Android and copies /dev/kmsg to a file. */
+static void keep_log(const char *dir)
+{
+	char file[256], old[260], rec[8192];
+	size_t total = 0;
+	int in, out, fd, unsynced = 0;
+
+	snprintf(file, sizeof(file), "/host%s/boot.log", dir);
+	snprintf(old, sizeof(old), "%s.old", file);
+	rename(file, old);
+	in = open("/dev/kmsg", O_RDONLY | O_NONBLOCK | O_CLOEXEC);
+	out = open(file, O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC, 0600);
+	if (in < 0 || out < 0 || fork()) {	/* no log is no reason not to start */
+		close(in);
+		close(out);
+		return;
+	}
+	setsid();
+	if ((fd = open("/proc/self/oom_score_adj", O_WRONLY | O_CLOEXEC)) >= 0 &&
+	    write(fd, "-1000", 5) == 5)
+		close(fd);
+	/* A crash loop must not fill the flash. */
+	while (total < 32 << 20) {
+		ssize_t n = read(in, rec, sizeof(rec));
+
+		if (n > 0) {
+			if (write(out, rec, n) != n)
+				break;
+			total += n;
+			if (++unsynced < 64)
+				continue;
+		} else if (n < 0 && errno == EPIPE) {
+			continue;	/* some were overwritten before we read them */
+		} else if (n == 0 || errno != EAGAIN) {
+			break;
+		}
+		if (unsynced)
+			fdatasync(out);
+		unsynced = 0;
+		if (n < 0)
+			poll(&(struct pollfd){ .fd = in, .events = POLLIN }, 1, -1);
+	}
+	fdatasync(out);
+	_exit(0);
+}
+
 static void loop_mount(int n, const char *dir, const char *image, const char *dst)
 {
 	char dev[32], file[256];
@@ -177,6 +227,7 @@ int main(void)
 	}
 	mnt(dev, "/host", "ext4", MS_NOATIME, NULL);
 	say("%s on /host\n", dev);
+	keep_log(dir);
 
 	loop_mount(0, dir, "system.img", "/system");
 	loop_mount(1, dir, "vendor.img", "/system/vendor");
