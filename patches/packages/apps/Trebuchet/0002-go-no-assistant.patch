@@ -1,0 +1,15 @@
+The Go launcher crashed in the app switcher where no assistant app is set, as on
+a new install: the setting is null.
+
+--- a/go/quickstep/src/com/android/quickstep/TaskOverlayFactoryGo.java	2026-12-31 18:26:56
++++ b/go/quickstep/src/com/android/quickstep/TaskOverlayFactoryGo.java	2026-12-31 18:27:06
+@@ -253,7 +253,8 @@
+ 
+             String assistantPackage =
+                     Settings.Secure.getString(contentResolver, Settings.Secure.ASSISTANT);
+-            mNIUPackageName = assistantPackage.split("/", 2)[0];
++            mNIUPackageName = assistantPackage == null ? ""
++                    : assistantPackage.split("/", 2)[0];
+         }
+ 
+         protected class OverlayUICallbacksGoImpl extends OverlayUICallbacksImpl
