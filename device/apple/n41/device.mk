@@ -150,3 +150,7 @@ PRODUCT_COPY_FILES += \
 # was chosen: the installer writes the choice and the key to /data.
 
 DEVICE_PACKAGE_OVERLAYS += device/apple/n41/overlay
+
+# The Home button wakes the screen
+PRODUCT_COPY_FILES += \
+    device/apple/n41/keys/gpio-keys.kl:$(TARGET_COPY_OUT_VENDOR)/usr/keylayout/gpio-keys.kl
