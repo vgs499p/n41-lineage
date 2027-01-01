@@ -1,0 +1,33 @@
+The iPhone 5 has a Home key, which also wakes the screen (1, beside volume, 64).
+Pressing it twice opens the app switcher (2). As a patch: a new overlay file did
+not reach a resumed build.
+
+--- a/lineage/res/res/values/config.xml	2026-12-31 23:16:52
++++ b/lineage/res/res/values/config.xml	2026-12-31 23:17:06
+@@ -135,7 +135,7 @@
+             64 - Volume rocker
+          For example, a device with Home, Back and Menu keys would set this
+          config to 7. -->
+-    <integer name="config_deviceHardwareKeys">64</integer>
++    <integer name="config_deviceHardwareKeys">65</integer>
+ 
+     <!-- Hardware keys present on the device with the ability to wake, stored as a bit field.
+          This integer should equal the sum of the corresponding value for each
+@@ -149,7 +149,7 @@
+             64 - Volume rocker
+          For example, a device with Home, Back and Menu keys would set this
+          config to 7. -->
+-    <integer name="config_deviceHardwareWakeKeys">64</integer>
++    <integer name="config_deviceHardwareWakeKeys">65</integer>
+ 
+     <!-- Control the behavior when the user long presses the back button.
+             0 - Nothing
+@@ -200,7 +200,7 @@
+          This needs to match the enums in
+          sdk/src/java/org/lineageos/internal/util/DeviceKeysConstants.java.
+     -->
+-    <integer name="config_doubleTapOnHomeBehavior">0</integer>
++    <integer name="config_doubleTapOnHomeBehavior">2</integer>
+ 
+     <!-- Control the behavior when the user long presses the menu button.
+             0 - Nothing

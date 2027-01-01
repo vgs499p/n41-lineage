@@ -1,6 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <!-- Home (1) and volume (64); Home also wakes the screen -->
-    <integer name="config_deviceHardwareKeys">65</integer>
-    <integer name="config_deviceHardwareWakeKeys">65</integer>
-</resources>
