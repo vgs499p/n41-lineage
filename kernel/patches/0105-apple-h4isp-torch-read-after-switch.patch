@@ -1,0 +1,26 @@
+Subject: [PATCH] media: apple-h4isp: torch: read the state after the switch
+
+Reading brightness right after writing it saw the old state while the ISP was
+still starting, so Android reported the torch as failed while it came on.
+
+Assisted-by: LLM
+---
+diff --git a/drivers/media/platform/apple/apple-h4isp.c b/drivers/media/platform/apple/apple-h4isp.c
+index 86879df..7c69948 100644
+--- a/drivers/media/platform/apple/apple-h4isp.c
++++ b/drivers/media/platform/apple/apple-h4isp.c
+@@ -1550,6 +1550,14 @@ static enum led_brightness h4isp_torch_get(struct led_classdev *led)
+ {
+ 	struct h4isp *isp = container_of(led, struct h4isp, torch);
+ 
++	/*
++	 * The LED core switches from a work item.  Userspace reads the state
++	 * back right after writing it: let the switch finish first.  The work
++	 * is not set up yet when registration asks.
++	 */
++	if (led->set_brightness_work.func)
++		flush_work(&led->set_brightness_work);
++
+ 	return READ_ONCE(isp->torch_on) ? 1 : LED_OFF;
+ }
+ 
