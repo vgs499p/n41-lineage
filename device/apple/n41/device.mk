@@ -52,6 +52,7 @@ PRODUCT_PACKAGES += \
     android.hardware.health@2.1-service \
     android.hardware.keymaster@4.1-service \
     android.hardware.light-service.n41 \
+    android.hardware.vibrator-service.n41 \
     android.hardware.power-service.example
 
 AP := frameworks/av/services/audiopolicy/config

@@ -1,0 +1,5 @@
+service vendor.vibrator-n41 /vendor/bin/hw/android.hardware.vibrator-service.n41
+    class hal
+    user system
+    group input
+    interface aidl android.hardware.vibrator.IVibrator/default

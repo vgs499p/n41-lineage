@@ -8,6 +8,7 @@
 #define LOG_TAG "camera-n41"
 
 #include <errno.h>
+#include <fcntl.h>
 #include <linux/videodev2.h>
 #include <poll.h>
 #include <stdlib.h>
@@ -145,6 +146,26 @@ std::mutex g_lock;
 char g_other[2][2] = {"1", "0"};
 char* g_conflicts[2] = {g_other[0], g_other[1]};
 
+// The LED beside the rear lens, which the camera driver offers (init.n41.rc lets us write it)
+constexpr char kTorch[] = "/sys/class/leds/h4isp:white:torch/brightness";
+int g_torch = -1;  // the camera the LED belongs to, if the kernel has it
+const camera_module_callbacks_t* g_callbacks = nullptr;
+
+// Writing says nothing about failure, so the state is read back
+bool write_torch(bool on) {
+    const int fd = open(kTorch, O_RDWR | O_CLOEXEC);
+    if (fd < 0) return false;
+    char now = 0;
+    const bool ok = write(fd, on ? "1" : "0", 1) == 1 && pread(fd, &now, 1, 0) == 1 && now == (on ? '1' : '0');
+    close(fd);
+    return ok;
+}
+
+void torch_status(int status) {
+    if (g_torch < 0 || !g_callbacks) return;
+    g_callbacks->torch_mode_status_change(g_callbacks, std::to_string(g_torch).c_str(), status);
+}
+
 void describe(Camera* c) {
     c->about = std::make_unique<Metadata>();
     Metadata& m = *c->about;
@@ -174,7 +195,9 @@ void describe(Camera* c) {
     m.set<int32_t>(ANDROID_CONTROL_MAX_REGIONS, {0, 0, 0});
     m.u8(ANDROID_EDGE_AVAILABLE_EDGE_MODES, ANDROID_EDGE_MODE_FAST);
     m.u8(ANDROID_NOISE_REDUCTION_AVAILABLE_NOISE_REDUCTION_MODES, ANDROID_NOISE_REDUCTION_MODE_FAST);
-    m.u8(ANDROID_FLASH_INFO_AVAILABLE, ANDROID_FLASH_INFO_AVAILABLE_FALSE);
+    // For the flashlight only: a running camera cannot light the LED yet
+    m.u8(ANDROID_FLASH_INFO_AVAILABLE, !c->front && !access(kTorch, W_OK) ? ANDROID_FLASH_INFO_AVAILABLE_TRUE
+                                                                          : ANDROID_FLASH_INFO_AVAILABLE_FALSE);
     m.u8(ANDROID_HOT_PIXEL_AVAILABLE_HOT_PIXEL_MODES, ANDROID_HOT_PIXEL_MODE_FAST);
     m.u8(ANDROID_SHADING_AVAILABLE_MODES, ANDROID_SHADING_MODE_FAST);
 
@@ -341,6 +364,7 @@ void discover() {
         c->info.static_camera_characteristics = c->about->get();
         c->info.resource_cost = 100;
         c->info.conflicting_devices = &g_conflicts[i];
+        if (!c->front && !access(kTorch, W_OK)) g_torch = i;
         g_cameras.push_back(std::move(c));
     }
     for (auto& c : g_cameras) c->info.conflicting_devices_length = g_cameras.size() == 2;
@@ -675,6 +699,7 @@ int close_device(hw_device_t* d) {
         s->camera->in_use = false;
     }
     delete s;
+    torch_status(TORCH_MODE_STATUS_AVAILABLE_OFF);
     return 0;
 }
 
@@ -696,13 +721,15 @@ int open_device(const hw_module_t* module, const char* name, hw_device_t** devic
     char* end;
     const unsigned long i = name ? strtoul(name, &end, 10) : 0;
     if (!name || end == name || *end || i >= g_cameras.size()) return -EINVAL;
-    std::lock_guard<std::mutex> held(g_lock);
+    std::unique_lock<std::mutex> held(g_lock);
     for (auto& c : g_cameras) {
         // The chip runs one camera at a time
         if (c->in_use) return c == g_cameras[i] ? -EBUSY : -EUSERS;
     }
     auto* s = new Session();
     s->camera = g_cameras[i].get();
+    // The chip does not stream while the LED is on
+    if (g_torch >= 0) write_torch(false);
     if (!s->video.open(s->camera->path)) {
         delete s;
         return -ENODEV;
@@ -717,6 +744,8 @@ int open_device(const hw_module_t* module, const char* name, hw_device_t** devic
     s->camera->in_use = true;
     s->thread = std::thread(&Session::Run, s);
     *device = &s->hw.common;
+    held.unlock();
+    torch_status(TORCH_MODE_STATUS_NOT_AVAILABLE);
     return 0;
 }
 
@@ -734,8 +763,26 @@ int get_info(int i, camera_info* info) {
     return 0;
 }
 
-int set_callbacks(const camera_module_callbacks_t*) { return 0; }
-int set_torch(const char*, bool) { return -ENOSYS; }
+int set_callbacks(const camera_module_callbacks_t* callbacks) {
+    g_callbacks = callbacks;
+    return 0;
+}
+
+int set_torch(const char* name, bool on) {
+    char* end;
+    const unsigned long i = name ? strtoul(name, &end, 10) : 0;
+    if (!name || end == name || *end || i >= g_cameras.size()) return -EINVAL;
+    if (static_cast<int>(i) != g_torch) return -ENOSYS;
+    {
+        std::lock_guard<std::mutex> held(g_lock);
+        for (auto& c : g_cameras) {
+            if (c->in_use) return -EBUSY;
+        }
+        if (!write_torch(on)) return -EIO;
+    }
+    torch_status(on ? TORCH_MODE_STATUS_AVAILABLE_ON : TORCH_MODE_STATUS_AVAILABLE_OFF);
+    return 0;
+}
 
 hw_module_methods_t methods = {.open = open_device};
 

@@ -29,7 +29,8 @@ jobs:
           make -C "$RUNNER_TEMP/kernel/linux" ARCH=arm LLVM="$LLVM" headers_install INSTALL_HDR_PATH="$RUNNER_TEMP/uapi" >/dev/null
           UAPI="$RUNNER_TEMP/uapi/include" LOG="$RUNNER_TEMP/kernel/qemu.log" \
             bash initramfs/test.sh "$RUNNER_TEMP/kernel/zImage" "$RUNNER_TEMP/kernel/initramfs.cpio"
-      - if: always()
+      # Only main's kernel is published; a branch is built and tried, no more
+      - if: always() && github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -55,7 +56,7 @@ jobs:
           grep -x CONFIG_SND_ALOOP=y .config; grep -x CONFIG_I2C_STUB=y .config; grep -x CONFIG_BT_HCIVHCI=y .config; grep -x CONFIG_VIDEO_VIVID=y .config
           make ARCH=arm LLVM="$LLVM" -j"$(nproc)" zImage >/dev/null
           cp arch/arm/boot/zImage "$RUNNER_TEMP/zImage-test-only"
-          (cd "$GITHUB_WORKSPACE" && gh release upload stage-kernel --clobber "$RUNNER_TEMP/zImage-test-only")
+          [[ $GITHUB_REF != refs/heads/main ]] || (cd "$GITHUB_WORKSPACE" && gh release upload stage-kernel --clobber "$RUNNER_TEMP/zImage-test-only")
           failed=0
           # The first stage's log over USB, with a made-up cable between the two ends
           scripts/config -e USB_DUMMY_HCD -e USB_ACM

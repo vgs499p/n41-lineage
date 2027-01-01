@@ -93,3 +93,8 @@ on boot
     mount functionfs adb /dev/usb-ffs/adb rmode=0770,fmode=0660,uid=2000,gid=2000
     setprop sys.usb.controller 36100000.usb
     setprop sys.usb.configfs 1
+
+# The flashlight, for the camera HAL
+on boot
+    chown system camera /sys/class/leds/h4isp:white:torch/brightness
+    chmod 0660 /sys/class/leds/h4isp:white:torch/brightness
