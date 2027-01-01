@@ -1,0 +1,31 @@
+SystemUI crashed over and over on the lock screen once the navigation bar was
+on: the settings read under onOverlayChanged was checked against its uid, with
+the package "android".
+
+--- a/services/core/java/com/android/server/wm/WindowManagerService.java	2026-12-31 21:15:12
++++ b/services/core/java/com/android/server/wm/WindowManagerService.java	2026-12-31 21:15:12
+@@ -6879,12 +6879,18 @@
+ 
+     @Override
+     public void onOverlayChanged() {
+-        synchronized (mGlobalLock) {
+-            mRoot.forAllDisplays(displayContent -> {
+-                displayContent.getDisplayPolicy().onOverlayChangedLw();
+-                displayContent.updateDisplayInfo();
+-            });
+-            requestTraversal();
++        // SystemUI calls this, and the settings read below must not be made in its name.
++        final long token = Binder.clearCallingIdentity();
++        try {
++            synchronized (mGlobalLock) {
++                mRoot.forAllDisplays(displayContent -> {
++                    displayContent.getDisplayPolicy().onOverlayChangedLw();
++                    displayContent.updateDisplayInfo();
++                });
++                requestTraversal();
++            }
++        } finally {
++            Binder.restoreCallingIdentity(token);
+         }
+     }
+ 
