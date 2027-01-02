@@ -10,7 +10,7 @@ android = "12L"
 
 # Where the builds are: releases of a public repository with the port's source.
 [builds]
-repo = "vgs499p/n41-lineage"
+repo = "apexsur/lineage-armv7"
 kernel = "stage-kernel"             # release with the kernel, device tree and first stage
 images = "stage-images"             # release with system.img.zst and vendor.img.zst
 
