@@ -44,7 +44,7 @@ ranges = [[i * 9, 3] for i in range(9000)]   # a large map must not slow the pho
     'firmware': {'path': '/run/orchard/firmware.tar.gz', 'bytes': len(fw), 'sha256': hashlib.sha256(fw).hexdigest()},
     'entry': {'id': 'android', 'title': r['name'], 'options': r['cmdline'] + ' fbcon=map:9', 'devicetree': pathlib.Path(next((run / '../new/usr/lib/modules').glob('*/dtb/*'))).name}}))
 P
-for run in first again; do   # an install that was cut off finishes the same root again
+for _ in first again; do   # an install that was cut off finishes the same root again
     time env -i PATH=/usr/sbin:/usr/bin:/sbin:/bin chroot "$n" /usr/lib/orchard/finish /run/orchard/plan.json 2>"$w/log" | tee "$w/events" || { cat "$w/log"; exit 1; }
     cat "$w/log"
 done
