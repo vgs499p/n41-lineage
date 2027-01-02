@@ -1,4 +1,10 @@
-# LineageOS 19.1 for the iPhone 5 (GSM)
+# LineageOS 19.1 for 32-bit Apple devices
+
+All the armv7 work: Android for the devices of Orchard's `apple-armv7` platform (A5 to A6X). The aim is one
+kernel and one image for all of them. Today only the iPhone 5 (GSM) has a port, and what is built is for it
+alone. `installer/` makes what `orchard install` installs.
+
+## iPhone 5 (GSM)
 
 Android 12L with Android Go's settings on the iPhone5,1 (board N41, Apple A6, 1 GB), on top of
 [Orchard Linux](https://orchardlinux.org/)'s Linux 7.4 kernel and SGX543 graphics driver.

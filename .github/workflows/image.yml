@@ -1,0 +1,31 @@
+name: Install image
+# Makes what the app installs from a port's newest builds, tries the end of an install on it, and
+# publishes it. The app offers the newest release whose tag starts with the port's `tags` in systems.toml.
+on:
+  workflow_dispatch:
+    inputs:
+      board: {description: "board with a port, such as n41", required: true}
+      publish: {description: "make a release (otherwise only test)", type: boolean, default: false}
+permissions: {contents: write}
+jobs:
+  image:
+    runs-on: ubuntu-24.04
+    defaults: {run: {working-directory: installer}}
+    timeout-minutes: 40
+    env: {BOARD: "${{ inputs.board }}", GH_TOKEN: "${{ github.token }}"}
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update -q && sudo apt-get install -yq qemu-user-static zstd e2fsprogs dosfstools
+      - run: |
+          mkdir orchard
+          gh release download --repo OrchardLinux/orchard --dir orchard --pattern 'install-tools-armv7.tar.gz' --pattern 'platform-apple-armv7.tar.gz'
+          python3 tools/images.py fetch "$BOARD" --output builds
+          echo "tag=orchard-$BOARD-v$(date -u +%Y%m%d.%H%M)" >> "$GITHUB_ENV"
+      - run: |
+          python3 tools/make-image.py "$BOARD" builds image --layer orchard/platform-apple-armv7.tar.gz --build "$tag" \
+            --url "https://github.com/$GITHUB_REPOSITORY/releases/download/$tag"
+          sudo bash tests/image-test.sh image orchard/install-tools-armv7.tar.gz
+      - if: inputs.publish
+        run: |
+          gh release create "$tag" image/* --title "Android for $BOARD, $(date -u +%F)" --prerelease \
+            --notes "For the stock Orchard tool: orchard install https://github.com/$GITHUB_REPOSITORY/releases/download/$tag/index.toml"

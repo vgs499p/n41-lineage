@@ -1,0 +1,10 @@
+lineage-idevice is an independent project. It works with Orchard Linux
+(https://orchardlinux.org/) but is not made or endorsed by it. "Orchard Linux"
+is a trademark of Henrik Klee.
+
+docs/devices.md is generated from the device descriptions in
+OrchardLinux/orchard (GPL-2.0-or-later).
+
+Android is a trademark of Google LLC. iPhone, iPad, iPod touch and iOS are
+trademarks of Apple Inc. or its licensors. LineageOS is a trademark of its
+owners. None of them is involved in this project.
