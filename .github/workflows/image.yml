@@ -1,6 +1,6 @@
 name: Install image
 # Makes what the app installs from a port's newest builds, tries the end of an install on it, and
-# publishes it. The app offers the newest release whose tag starts with the port's `tags` in systems.toml.
+# publishes it.
 on:
   workflow_dispatch:
     inputs:
@@ -15,6 +15,7 @@ jobs:
     env: {BOARD: "${{ inputs.board }}", GH_TOKEN: "${{ github.token }}"}
     steps:
       - uses: actions/checkout@v4
+        with: {submodules: true}   # devices/
       - run: sudo apt-get update -q && sudo apt-get install -yq qemu-user-static zstd e2fsprogs dosfstools
       - run: |
           mkdir orchard

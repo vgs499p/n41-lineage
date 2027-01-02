@@ -1,14 +1,16 @@
 name: Orchard Linux kernel
-# Builds a branch of vgs499p/linux with Orchard's own tool, for the N41
+# Builds a branch of vgs499p/linux with Orchard's own tool, for one board
 on:
   workflow_dispatch:
     inputs:
-      ref: {description: "branch of vgs499p/linux", default: n41-modem}
+      ref: {description: "branch of vgs499p/linux", default: main}
+      board: {description: "as `orchard boards` names it", default: n41}
 permissions: {contents: read}
 jobs:
   build:
     runs-on: ubuntu-24.04
     timeout-minutes: 90
+    env: {BOARD: "${{ inputs.board }}"}
     steps:
       - run: sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc; df -h / | tail -1; podman --version
       - run: git clone -q --depth 1 -b "$REF" https://github.com/vgs499p/linux.git linux
@@ -19,12 +21,12 @@ jobs:
           gh release download -R OrchardLinux/tools -p orchard-linux-x86_64 -p SHA256SUMS
           sha256sum -c --ignore-missing SHA256SUMS
           sudo install orchard-linux-x86_64 /usr/local/bin/orchard; orchard --version
-      - run: orchard build hardware-check --device n41 --kernel "$PWD/linux" --explain
+      - run: orchard build hardware-check --device "$BOARD" --kernel "$PWD/linux" --explain
       - name: What it made
         if: always()
         run: |
-          find linux/.orchard-out -name '*baseband*.ko*' -o -name 'qmi_wwan.ko*' -o -name zImage -o -name '*n41.dtb' | head -20
-          mkdir -p out; find linux/.orchard-out \( -name zImage -o -name '*n41.dtb' -o -name 'apple-s5l-baseband.ko*' -o -name 'qmi_wwan.ko*' -o -name 'usbnet.ko*' -o -name 'cdc-wdm.ko*' -o -name 'mii.ko*' \) -exec cp -n {} out/ \;
+          find linux/.orchard-out -name '*baseband*.ko*' -o -name 'qmi_wwan.ko*' -o -name zImage -o -name "*$BOARD.dtb" | head -20
+          mkdir -p out; find linux/.orchard-out \( -name zImage -o -name "*$BOARD.dtb" -o -name 'apple-s5l-baseband.ko*' -o -name 'qmi_wwan.ko*' -o -name 'usbnet.ko*' -o -name 'cdc-wdm.ko*' -o -name 'mii.ko*' \) -exec cp -n {} out/ \;
       - uses: actions/upload-artifact@v4
         if: always()
         with: {name: orchard-kernel, path: out, retention-days: 14}

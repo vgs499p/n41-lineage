@@ -1,0 +1,110 @@
+Subject: [PATCH] usb: keep the iPhone 5 host bus running in suspend-to-idle
+
+Suspending the HSIC bus switched off the Wi-Fi chip's supply, and the modem
+stopped answering: resume took 70 seconds and both were lost.
+
+Assisted-by: LLM
+---
+diff --git a/drivers/usb/core/driver.c b/drivers/usb/core/driver.c
+index d3a61eb..51ef7b7 100644
+--- a/drivers/usb/core/driver.c
++++ b/drivers/usb/core/driver.c
+@@ -26,6 +26,8 @@
+  */
+ 
+ #include <linux/device.h>
++#include <linux/of.h>
++#include <linux/suspend.h>
+ #include <linux/slab.h>
+ #include <linux/export.h>
+ #include <linux/usb.h>
+@@ -1621,11 +1623,29 @@ static void choose_wakeup(struct usb_device *udev, pm_message_t msg)
+ }
+ 
+ /* The device lock is held by the PM core */
++/*
++ * A host whose bus has to stay up while the system is suspended to idle: on the
++ * iPhone 5 neither the Wi-Fi chip nor the modem comes back from a suspend.
++ */
++static bool usb_stays_on(struct usb_device *udev)
++{
++#ifdef CONFIG_SUSPEND
++	return pm_suspend_target_state == PM_SUSPEND_TO_IDLE &&
++	       of_property_read_bool(udev->bus->sysdev->of_node,
++				     "apple,usb-stays-on-in-s2idle");
++#else
++	return false;
++#endif
++}
++
+ int usb_suspend(struct device *dev, pm_message_t msg)
+ {
+ 	struct usb_device	*udev = to_usb_device(dev);
+ 	int r;
+ 
++	if (usb_stays_on(udev))
++		return 0;
++
+ 	unbind_no_pm_drivers_interfaces(udev);
+ 
+ 	/* From now on we are sure all drivers support suspend/resume
+@@ -1662,6 +1682,9 @@ int usb_resume(struct device *dev, pm_message_t msg)
+ 	struct usb_device	*udev = to_usb_device(dev);
+ 	int			status;
+ 
++	if (usb_stays_on(udev))
++		return 0;
++
+ 	/* For all calls, take the device back to full power and
+ 	 * tell the PM core in case it was autosuspended previously.
+ 	 * Unbind the interfaces that will need rebinding later,
+diff --git a/drivers/usb/host/ehci-platform.c b/drivers/usb/host/ehci-platform.c
+index 8f5bef3..1f7efbd 100644
+--- a/drivers/usb/host/ehci-platform.c
++++ b/drivers/usb/host/ehci-platform.c
+@@ -30,6 +30,7 @@
+ #include <linux/of_device.h>
+ #include <linux/platform_device.h>
+ #include <linux/reset.h>
++#include <linux/suspend.h>
+ #include <linux/sys_soc.h>
+ #include <linux/timer.h>
+ #include <linux/usb.h>
+@@ -437,6 +438,17 @@ static void ehci_platform_remove(struct platform_device *dev)
+ 		dev->dev.platform_data = NULL;
+ }
+ 
++/* As drivers/usb/core/driver.c: the controller keeps running with its bus */
++static bool ehci_platform_stays_on(struct device *dev)
++{
++#ifdef CONFIG_SUSPEND
++	return pm_suspend_target_state == PM_SUSPEND_TO_IDLE &&
++	       of_property_read_bool(dev->of_node, "apple,usb-stays-on-in-s2idle");
++#else
++	return false;
++#endif
++}
++
+ static int __maybe_unused ehci_platform_suspend(struct device *dev)
+ {
+ 	struct usb_hcd *hcd = dev_get_drvdata(dev);
+@@ -446,6 +458,9 @@ static int __maybe_unused ehci_platform_suspend(struct device *dev)
+ 	bool do_wakeup = device_may_wakeup(dev);
+ 	int ret;
+ 
++	if (ehci_platform_stays_on(dev))
++		return 0;
++
+ 	if (priv->quirk_poll)
+ 		quirk_poll_end(priv);
+ 
+@@ -479,6 +494,9 @@ static int __maybe_unused ehci_platform_resume(struct device *dev)
+ 	struct device *companion_dev;
+ 	int err;
+ 
++	if (ehci_platform_stays_on(dev))
++		return 0;
++
+ 	err = reset_control_deassert(priv->rsts);
+ 	if (err)
+ 		return err;

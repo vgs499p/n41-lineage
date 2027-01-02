@@ -1,7 +1,7 @@
 # Porting Android to a device
 
 What the iPhone 5 port took, in the order it worked. Its source is
-[this repository](https://github.com/apexsur/lineage-armv7).
+[lineage-armv7](https://github.com/GardenDroid/lineage-armv7).
 
 ## Before you start
 
@@ -62,7 +62,7 @@ minutes; read the log before you decide it hangs.
 
 Easiest first: Wi-Fi, backlight and buttons, speaker, motion sensors, Bluetooth, cameras, mobile data.
 Each needs a kernel driver (Orchard) and an Android service. The iPhone 5's are small and written for
-Linux's standard interfaces, so look at them first: `device/apple/n41/`.
+Linux's standard interfaces, so look at them first: `device/apple/armv7/`.
 
 To try a new library or service without new images, mount it over the old one on the running device.
 

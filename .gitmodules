@@ -1,0 +1,3 @@
+[submodule "devices/n41"]
+	path = devices/n41
+	url = https://github.com/GardenDroid/lineage-n41.git

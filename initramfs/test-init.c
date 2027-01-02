@@ -65,7 +65,7 @@ static int heard(const char *text)
 }
 
 /* The log over USB, where the kernel has a made-up USB cable (dummy_hcd): as it starts, and
- * again after the gadget was changed the way init.n41.rc changes it. */
+ * again after the gadget was changed the way init.armv7.rc changes it. */
 static void usb(void)
 {
 	static const char udc[] = "/config/usb_gadget/g1/UDC";

@@ -13,6 +13,7 @@ jobs:
       LLVM: -18
     steps:
       - uses: actions/checkout@v4
+        with: {submodules: true}   # devices/
       - run: grep -v "^#" versions.env >> "$GITHUB_ENV"
       - name: Toolchain
         run: |
@@ -35,11 +36,11 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           cd "$RUNNER_TEMP/kernel"; files=()
-          for f in zImage n41.dtb config.txt initramfs.cpio qemu.log; do [[ ! -f $f ]] || files+=("$PWD/$f"); done
+          for f in zImage *.dtb config.txt initramfs.cpio qemu.log; do [[ ! -f $f ]] || files+=("$PWD/$f"); done
           (( ${#files[@]} )) || exit 0
           cd "$GITHUB_WORKSPACE" && bash scripts/publish-stage.sh stage-kernel "${files[@]}"
-      - name: Try the modem's loader
-        run: bash device/apple/n41/modem/test/run.sh
+      - name: Try what the devices add, on this computer
+        run: for t in devices/*/test-host.sh; do bash "$t"; done
       # Not the published kernel: the same one plus a virtual sound card to record from and
       # an I2C bus and a Bluetooth port for made-up chips, and two virtual cameras.
       - name: Try the sound, sensor, Bluetooth and camera HALs
@@ -65,8 +66,8 @@ jobs:
           make ARCH=arm LLVM="$LLVM" -j"$(nproc)" zImage >/dev/null
           USB=1 UAPI="$RUNNER_TEMP/uapi/include" bash "$GITHUB_WORKSPACE/initramfs/test.sh" \
             arch/arm/boot/zImage "$RUNNER_TEMP/kernel/initramfs.cpio" || failed=1
-          for hal in audio sensors bluetooth camera; do
-            bash "$GITHUB_WORKSPACE/device/apple/n41/$hal/test/run.sh" "$RUNNER_TEMP/zImage-test-only" || failed=1
+          for hal in "$GITHUB_WORKSPACE"/{device/apple/armv7/{bluetooth,camera},devices/*/{audio,sensors}}/test/run.sh; do
+            echo "== $hal"; bash "$hal" "$RUNNER_TEMP/zImage-test-only" || failed=1
           done
           exit $failed
   # The flash driver's own tests (made-up flash), with our patches on it
@@ -75,6 +76,7 @@ jobs:
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
+        with: {submodules: true}   # devices/
       - run: grep -v "^#" versions.env >> "$GITHUB_ENV"
       - run: |
           sudo apt-get update -qq
@@ -82,7 +84,7 @@ jobs:
       - run: |
           git init -q "$RUNNER_TEMP/linux"; cd "$RUNNER_TEMP/linux"
           git fetch -q --depth=1 "$LINUX_REPO" "$LINUX_COMMIT"; git checkout -q FETCH_HEAD
-          for p in "$GITHUB_WORKSPACE"/kernel/patches/*.patch; do git apply --index "$p"; done
+          bash "$GITHUB_WORKSPACE/kernel/patches.sh" | xargs git apply --index
           printf 'CONFIG_%s=y\n' KUNIT COMPILE_TEST MTD BLOCK OF HAS_DMA MTD_APPLE_SFTL MTD_APPLE_SFTL_KUNIT_TEST \
             MTD_APPLE_H2FMI MTD_APPLE_H2FMI_KUNIT_TEST > "$RUNNER_TEMP/kunitconfig"
           set -o pipefail

@@ -1,8 +1,0 @@
-service vendor.light-n41 /vendor/bin/hw/android.hardware.light-service.n41
-    class hal
-    user system
-    group system
-
-on boot
-    chown system system /sys/class/backlight/apple-lm3534/brightness
-    chown system system /sys/class/backlight/apple-lm3534/bl_power

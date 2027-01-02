@@ -22,7 +22,7 @@ IMAGES = ('system.img.zst', 'vendor.img.zst')
 
 
 def ports():
-    return {p.parent.name: tomllib.loads(p.read_text()) for p in sorted((HERE / 'devices').glob('*/port.toml'))}
+    return {p.parent.name: tomllib.loads(p.read_text()) for p in sorted((HERE.parent / 'devices').glob('*/port.toml'))}
 
 
 def port(board):

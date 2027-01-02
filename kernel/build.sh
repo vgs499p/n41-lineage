@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# kernel/build.sh OUT: Orchard's Linux 7.4 for the N41 with Android's options.
+# kernel/build.sh OUT: Orchard's Linux 7.4 with Android's options: one kernel for all
+# devices of the platform, and a device tree for each one in devices/.
 # Needs clang, lld, rustc + rust-src and bindgen (see .github/workflows/kernel.yml).
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd); . "$here/../versions.env"
@@ -11,7 +12,7 @@ if [[ ! -d $src/.git ]]; then
   git -C "$src" fetch -q --depth=1 "$LINUX_REPO" "$LINUX_COMMIT"
   git -C "$src" checkout -q FETCH_HEAD
 fi
-for p in "$here"/patches/*.patch; do [[ -e $p ]] && git -C "$src" apply --index "$p"; done
+while read -r p; do echo "$p"; git -C "$src" apply --index "$p"; done < <(bash "$here/patches.sh")
 
 # The rules on Wi-Fi channels per country. cfg80211 asks for them before /vendor is there and
 # not again, so they go into the kernel (signed by their maintainer, checked by cfg80211).
@@ -41,4 +42,7 @@ cp "$src/.config" "$out/config.txt"
 
 "${mk[@]}" zImage dtbs
 cp "$src/arch/arm/boot/zImage" "$out/"
-cp "$src/arch/arm/boot/dts/apple/s5l8950x-n41.dtb" "$out/n41.dtb"
+for port in "$here"/../devices/*/port.toml; do
+  get() { sed -nE "s/^$1 *= *\"([^\"]*)\".*/\1/p" "$port"; }
+  cp "$src/arch/arm/boot/dts/apple/$(get tree)" "$out/$(get dtb)"
+done

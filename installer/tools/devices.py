@@ -31,7 +31,7 @@ def main():
     orchard = Path(sys.argv[1])
     toml = lambda p: tomllib.loads(p.read_text())
     chips = {c['cpid']: c for c in map(toml, sorted((orchard / 'chips').glob('*.toml'))) if 'cpid' in c}
-    ports = {p.parent.name: toml(p) for p in (HERE / 'devices').glob('*/port.toml')}
+    ports = {p.parent.name: toml(p) for p in (HERE.parent / 'devices').glob('*/port.toml')}
     groups, unknown = {}, []
     for f in sorted((orchard / 'devices').glob('*/device.toml')):
         d = toml(f)

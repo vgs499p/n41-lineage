@@ -1,15 +1,15 @@
 /* The first stage: what Android's own first_stage_init does, but for images that are
- * files on the Linux partition instead of partitions of their own (the N41's flash has
- * one Linux root, next to iOS). Then Android's init goes on with selinux_setup.
+ * files on the Linux partition instead of partitions of their own (the flash has one
+ * Linux root, next to iOS). Then Android's init goes on with selinux_setup.
  *
  * Kernel command line:
  *   root=PARTUUID=...           the ext4 partition, as Orchard's boot contract has it (or a device)
- *   n41.dir=/android             folder on it with system.img, vendor.img and data/
+ *   android.dir=/android             folder on it with system.img, vendor.img and data/
  *
- * The kernel's messages of each start are kept in n41.dir/boot.log (the start before in
+ * The kernel's messages of each start are kept in android.dir/boot.log (the start before in
  * boot.log.old), to be read from another system when Android did not come up. They are also
  * sent live to a computer on the dock connector, as a serial port (USB ACM) that stays when
- * Android adds adb to the same gadget (init.n41.rc).
+ * Android adds adb to the same gadget (init.armv7.rc).
  */
 #define _GNU_SOURCE
 #include <dirent.h>
@@ -42,7 +42,7 @@ static void say(const char *fmt, ...)
 {
 	char b[512];
 	va_list ap;
-	int n = snprintf(b, sizeof(b), "<3>n41-init: ");
+	int n = snprintf(b, sizeof(b), "<3>first-stage: ");
 
 	va_start(ap, fmt);
 	vsnprintf(b + n, sizeof(b) - n, fmt, ap);
@@ -193,12 +193,21 @@ static int open_port(void)
 
 /* The gadget Android's init will find and add adb to, and a process that feeds its serial
  * port. A computer that is not reading yet gets what the kernel still remembers. */
-static void usb_log(void)
+static void usb_log(const char *hardware)
 {
+	char product[64] = "Android";
 	char udc[128] = "", rec[8192];
 	struct stat st;
 	int i, in, out = -1;
 
+	in = open("/sys/firmware/devicetree/base/model", O_RDONLY | O_CLOEXEC);
+	if (in >= 0) {
+		ssize_t n = read(in, product, sizeof(product) - 1);
+
+		if (n > 0)
+			product[n] = 0;
+		close(in);
+	}
 	mkdir("/config", 0755);
 	if (mount("none", "/config", "configfs", 0, NULL))
 		return;
@@ -210,8 +219,8 @@ static void usb_log(void)
 	put(GADGET "/bDeviceSubClass", "0x02");
 	put(GADGET "/bDeviceProtocol", "0x01");
 	mkdir(GADGET "/strings/0x409", 0770);
-	put(GADGET "/strings/0x409/serialnumber", "n41");
-	put(GADGET "/strings/0x409/product", "iPhone 5");
+	put(GADGET "/strings/0x409/serialnumber", hardware);
+	put(GADGET "/strings/0x409/product", product);
 	mkdir(GADGET "/functions/acm.log", 0770);
 	mkdir(GADGET "/configs/b.1", 0770);
 	/* Android removes f1 to f3 when it changes functions; this name stays. */
@@ -293,7 +302,7 @@ static void loop_mount(int n, const char *dir, const char *image, const char *ds
 	say("%s on %s\n", file, dst);
 }
 
-/* Bring-up: a file /over/PATH of the initramfs, or n41.dir/over/PATH on the flash, is shown
+/* Bring-up: a file /over/PATH of the initramfs, or android.dir/over/PATH on the flash, is shown
  * in place of /PATH of the images. */
 static size_t over_length;
 
@@ -314,7 +323,7 @@ static int over(const char *path, const struct stat *st, int type, struct FTW *f
 int main(void)
 {
 	static char cmdline[4096];
-	char root[128] = "/dev/applesftl0p4", dir[128] = "/android", dev[300], path[256], t[32];
+	char root[128] = "/dev/applesftl0p4", dir[128] = "/android", hardware[32] = "android", dev[300], path[256], t[32];
 	gid_t groups[] = { AID_READPROC };
 	struct timespec now;
 	struct stat st;
@@ -331,14 +340,14 @@ int main(void)
 	kmsg = open("/dev/kmsg", O_WRONLY | O_CLOEXEC);
 	mnt("proc", "/proc", "proc", 0, NULL);
 	mnt("sysfs", "/sys", "sysfs", 0, NULL);
-	usb_log();
-
 	fd = open("/proc/cmdline", O_RDONLY | O_CLOEXEC);
 	if (fd < 0 || read(fd, cmdline, sizeof(cmdline) - 1) < 0)
 		die("/proc/cmdline");
 	close(fd);
+	arg(cmdline, "androidboot.hardware=", hardware, sizeof(hardware));
+	usb_log(hardware);
 	arg(cmdline, "root=", root, sizeof(root));
-	arg(cmdline, "n41.dir=", dir, sizeof(dir));
+	arg(cmdline, "android.dir=", dir, sizeof(dir));
 
 	/* The flash's maps take a few seconds to load. */
 	for (i = 0; i < 300; i++) {
@@ -381,7 +390,7 @@ int main(void)
 	mnt(path, "/system/data", NULL, MS_BIND, NULL);
 	mnt(NULL, "/system/data", NULL, MS_BIND | MS_REMOUNT | MS_NOSUID | MS_NODEV | MS_NOATIME, NULL);
 
-	/* Bring-up: a script for the service n41-debug, in an initramfs that has one */
+	/* Bring-up: a script for the service early-debug, in an initramfs that has one */
 	debug = open("/debug.sh", O_RDONLY | O_CLOEXEC);
 
 	/* The images are the root from here. /host stays mounted out of sight. */
@@ -400,7 +409,7 @@ int main(void)
 		static char script[16384];
 		ssize_t n = read(debug, script, sizeof(script));
 
-		fd = open("/dev/n41-debug.sh", O_WRONLY | O_CREAT | O_CLOEXEC, 0644);
+		fd = open("/dev/early-debug.sh", O_WRONLY | O_CREAT | O_CLOEXEC, 0644);
 		if (n <= 0 || fd < 0 || write(fd, script, n) != n)
 			say("no debug script\n");
 		close(fd);

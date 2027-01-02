@@ -1,7 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <!-- The modem notices a SIM coming and going: no restart needed -->
-    <bool name="config_hotswapCapable">true</bool>
-    <!-- Home is the phone's only navigation button: Back and Recents are on screen -->
-    <bool name="config_showNavigationBar">true</bool>
-</resources>

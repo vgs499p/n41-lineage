@@ -1,0 +1,31 @@
+/dev/dri/card0        0660 system graphics
+/dev/dri/renderD128   0666 system graphics
+/dev/dma_heap/system  0444 system system
+# The screen's brightness, for the light HAL
+/sys/class/backlight/* brightness 0644 system system
+/sys/class/backlight/* bl_power 0644 system system
+# Motion sensors
+/dev/iio:device*      0660 system system
+/sys/bus/iio/devices/iio:device* sampling_frequency 0660 system system
+/sys/bus/iio/devices/iio:device* current_timestamp_clock 0660 system system
+/sys/bus/iio/devices/iio:device* in_accel_x_scale 0660 system system
+/sys/bus/iio/devices/iio:device* in_anglvel_x_scale 0660 system system
+/sys/bus/iio/devices/iio:device* buffer/enable 0660 system system
+/sys/bus/iio/devices/iio:device* trigger/current_trigger 0660 system system
+/sys/bus/iio/devices/iio:device* scan_elements/in_timestamp_en 0660 system system
+/sys/bus/iio/devices/iio:device* scan_elements/in_accel_x_en 0660 system system
+/sys/bus/iio/devices/iio:device* scan_elements/in_accel_y_en 0660 system system
+/sys/bus/iio/devices/iio:device* scan_elements/in_accel_z_en 0660 system system
+/sys/bus/iio/devices/iio:device* scan_elements/in_anglvel_x_en 0660 system system
+/sys/bus/iio/devices/iio:device* scan_elements/in_anglvel_y_en 0660 system system
+/sys/bus/iio/devices/iio:device* scan_elements/in_anglvel_z_en 0660 system system
+/sys/bus/iio/devices/trigger* sampling_frequency 0660 system system
+# Cameras
+/dev/video*           0660 system camera
+# The modem's QMI port, for the radio library
+# (ueventd makes no node for a USB class it is not told of)
+subsystem usbmisc
+    devname uevent_devname
+    dirname /dev
+
+/dev/cdc-wdm*         0660 radio radio

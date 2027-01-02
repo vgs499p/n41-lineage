@@ -2,15 +2,10 @@
 
 ## Pull request for a new port
 
-A port has two parts:
+A port is a repository like [lineage-n41](https://github.com/GardenDroid/lineage-n41), added here as the
+submodule `devices/BOARD`. Its `port.toml` says where its builds are and what works.
 
-- **Its own public repository** with the Android device files, patches and build. Its releases hold the
-  builds. The iPhone 5's is [this repository](https://github.com/apexsur/lineage-armv7).
-- **One folder here**, `devices/BOARD/`, that says where those builds are and what works.
-
-The pull request adds the folder:
-
-1. Copy `devices/n41/port.toml` to `devices/BOARD/port.toml`. `orchard boards` lists the board names.
+1. Copy `../devices/n41/port.toml` into your repository. `orchard boards` lists the board names.
 2. Fill it in:
 
    | Part | What goes there |

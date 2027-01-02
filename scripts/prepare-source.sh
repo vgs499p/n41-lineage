@@ -3,10 +3,14 @@
 set -euo pipefail
 : "${SRC:?}" "${GITHUB_WORKSPACE:?}" "${MESA_VENDOR:?}"
 here=$GITHUB_WORKSPACE
-rm -rf "$SRC/device/apple/n41" "$SRC/vendor/n41-mesa"
-mkdir -p "$SRC/device/apple" "$SRC/vendor/n41-mesa"
-cp -R "$here/device/apple/n41" "$SRC/device/apple/"
-cp -R "$MESA_VENDOR/lib" "$SRC/vendor/n41-mesa/"
+rm -rf "$SRC/device/apple" "$SRC/vendor/apple-mesa"
+mkdir -p "$SRC/device/apple" "$SRC/vendor/apple-mesa"
+cp -R "$here/device/apple/armv7" "$SRC/device/apple/"
+for d in "$here"/devices/*/; do
+  [[ -f $d/port.toml ]] || { echo "::error::$d is empty: git submodule update --init"; exit 1; }
+  rsync -a --exclude .git "$d" "$SRC/device/apple/$(basename "$d")/"
+done
+cp -R "$MESA_VENDOR/lib" "$SRC/vendor/apple-mesa/"
 while read -r patch; do
   project=$(dirname "${patch#"$here"/patches/}")
   echo "Patching $project: $(basename "$patch")"

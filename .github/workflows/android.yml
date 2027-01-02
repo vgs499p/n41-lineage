@@ -1,13 +1,16 @@
 # Stage 3: LineageOS. Four goals, from cheap to expensive:
 #   check   only reads the makefiles and Android.bp files (under an hour)
 #   parts   the pieces this port changes: allocator, composer, init, binder, SurfaceFlinger
-#   hals    the HALs of this port: Wi-Fi (with wpa_supplicant), sound, sensors, Bluetooth, cameras; and the modem's loader
+#   hals    the HALs of this port: Wi-Fi (with wpa_supplicant), sound, sensors, Bluetooth, cameras; and what the device adds (its hals.txt)
 #   images  system.img and vendor.img. Runs as a relay: each job builds until its time is
 #           up, stores out/ in a temporary release and starts the next job.
 name: 3 Android
 on:
   workflow_dispatch:
     inputs:
+      device:
+        description: The folder in devices/ to build for
+        default: n41
       goal:
         description: What to build
         type: choice
@@ -26,7 +29,7 @@ permissions:
   contents: write   # temporary state releases
   actions: write    # start the next job
 concurrency:
-  group: android-${{ inputs.goal }}
+  group: android-${{ inputs.device }}-${{ inputs.goal }}
   cancel-in-progress: false
 jobs:
   build:
@@ -35,8 +38,8 @@ jobs:
     timeout-minutes: 360
     env:
       GH_TOKEN: ${{ github.token }}
-      DEVICE: n41
-      LUNCH_TARGET: lineage_n41-userdebug
+      DEVICE: ${{ inputs.device }}
+      LUNCH_TARGET: lineage_${{ inputs.device }}-userdebug
       GOAL: ${{ inputs.goal }}
       MAX_STAGES: ${{ inputs.max_stages }}
       STAGE: ${{ inputs.stage }}
@@ -50,6 +53,8 @@ jobs:
       JOB_BUDGET_MIN: "350"
       PACK_RESERVE_MIN: "50"
     steps:
+      - uses: actions/checkout@v4
+        with: {submodules: true}   # devices/
       - name: Start the clock
         run: |
           echo "JOB_START=$(date +%s)" >> "$GITHUB_ENV"
@@ -57,10 +62,9 @@ jobs:
           case $GOAL in
             check)  echo "TARGETS=nothing" ;;
             parts)  echo "TARGETS=init servicemanager hwservicemanager surfaceflinger android.hardware.graphics.allocator@4.0-service.minigbm android.hardware.graphics.mapper@4.0-impl.minigbm android.hardware.graphics.composer@2.4-service gralloc.minigbm hwcomposer.drm_minigbm vendor_sepolicy.cil" ;;
-            hals)   echo "TARGETS=android.hardware.wifi@1.0-service wpa_supplicant wificond libwifi-hal audio.primary.n41 android.hardware.audio.service android.hardware.audio@7.0-impl sensors.n41 android.hardware.sensors@1.0-impl android.hardware.sensors@1.0-service android.hardware.bluetooth@1.1-service.n41 android.hardware.bluetooth.audio@2.1-impl audio.bluetooth.default vendor_file_contexts camera.n41 android.hardware.camera.provider@2.4-impl android.hardware.camera.provider@2.4-service gralloc.minigbm modem-n41 vendor_sepolicy.cil" ;;
+            hals)   echo "TARGETS=android.hardware.wifi@1.0-service wpa_supplicant wificond libwifi-hal audio.primary.$DEVICE android.hardware.audio.service android.hardware.audio@7.0-impl sensors.$DEVICE android.hardware.sensors@1.0-impl android.hardware.sensors@1.0-service android.hardware.bluetooth@1.1-service.armv7 android.hardware.bluetooth.audio@2.1-impl audio.bluetooth.default vendor_file_contexts camera.armv7 android.hardware.camera.provider@2.4-impl android.hardware.camera.provider@2.4-service gralloc.minigbm android.hardware.light-service.armv7 android.hardware.vibrator-service.armv7 $(tr '\n' ' ' < devices/$DEVICE/hals.txt) vendor_sepolicy.cil" ;;
             images) echo "TARGETS=systemimage vendorimage simg2img" ;;
           esac >> "$GITHUB_ENV"
-      - uses: actions/checkout@v4
       - run: grep -v '^#' versions.env >> "$GITHUB_ENV"
       - run: mkdir mesa-out && gh release download stage-mesa -p mesa.tar.gz -O - | tar -xz -C mesa-out
       - run: bash scripts/install-deps.sh
@@ -95,7 +99,7 @@ jobs:
         run: |
           mkdir images; cd images
           for i in system vendor; do
-            f=$OUT_DIR/target/product/n41/$i.img
+            f=$OUT_DIR/target/product/$DEVICE/$i.img
             # A loop mount needs the raw image, not the sparse one
             if [[ $(od -An -tx1 -N4 "$f" | tr -d " ") == 3aff26ed ]]; then "$OUT_DIR/host/linux-x86/bin/simg2img" "$f" $i.img; else cp "$f" .; fi
             zstd -q -T0 -12 --rm $i.img

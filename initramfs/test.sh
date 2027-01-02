@@ -20,8 +20,8 @@ image "$w/d" "$w/p1" 64M
 timeout 100 qemu-system-arm -M virt -cpu cortex-a15 -smp 2 -m 1024 -nographic -nic none -no-reboot \
   -kernel "$zimage" -initrd "$initramfs" \
   -drive "file=$w/disk.img,format=raw,if=none,id=d" -device virtio-blk-device,drive=d \
-  -append "console=ttyAMA0 loglevel=7 printk.devkmsg=on panic=1 root=PARTUUID=4e343100-01 n41.dir=/android" > "$w/log" 2>&1 || true
-grep -aE 'n41-init|TEST|panic|Oops|rust' "$w/log" || tail -40 "$w/log"
+  -append "console=ttyAMA0 loglevel=7 printk.devkmsg=on panic=1 root=PARTUUID=4e343100-01 android.dir=/android" > "$w/log" 2>&1 || true
+grep -aE 'first-stage|TEST|panic|Oops|rust' "$w/log" || tail -40 "$w/log"
 [[ -z ${LOG:-} ]] || cp "$w/log" "$LOG"
 grep -aq 'TEST RESULT PASS' "$w/log"
 # The log the first stage keeps, as another system would find it after the restart

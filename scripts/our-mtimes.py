@@ -10,7 +10,7 @@ import hashlib, json, os, sys, time
 src, patches, state = sys.argv[1:]
 OLD = 946684800
 files = set()
-for top in ("device/apple/n41", "vendor/n41-mesa"):
+for top in ("device/apple", "vendor/apple-mesa"):
     for d, _, names in os.walk(os.path.join(src, top)):
         files |= {os.path.relpath(os.path.join(d, n), src) for n in names}
 for d, _, names in os.walk(patches):
