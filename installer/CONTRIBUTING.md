@@ -5,7 +5,7 @@
 A port has two parts:
 
 - **Its own public repository** with the Android device files, patches and build. Its releases hold the
-  builds. The iPhone 5's is [n41-lineage](https://github.com/vgs499p/n41-lineage).
+  builds. The iPhone 5's is [this repository](https://github.com/apexsur/lineage-armv7).
 - **One folder here**, `devices/BOARD/`, that says where those builds are and what works.
 
 The pull request adds the folder:

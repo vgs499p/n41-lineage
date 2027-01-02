@@ -1,7 +1,7 @@
 # Porting Android to a device
 
 What the iPhone 5 port took, in the order it worked. Its source is
-[n41-lineage](https://github.com/vgs499p/n41-lineage).
+[this repository](https://github.com/apexsur/lineage-armv7).
 
 ## Before you start
 
