@@ -13,7 +13,9 @@ FEATURES = {'display', 'touch', 'gpu', 'buttons', 'backlight', 'wifi', 'bluetoot
 
 class Ports(unittest.TestCase):
     def test_every_port_is_complete(self):
-        for board, p in images.ports().items():
+        ports = images.ports()
+        self.assertTrue(ports, "No ports found. Run git submodule update --init --recursive")
+        for board, p in ports.items():
             with self.subTest(board):
                 self.assertEqual(p['board'], board)
                 self.assertIn(p['status'], ('started', 'experimental', 'daily'))

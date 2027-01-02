@@ -1,6 +1,4 @@
 name: Install image
-# Makes what the app installs from a port's newest builds, tries the end of an install on it, and
-# publishes it.
 on:
   workflow_dispatch:
     inputs:
@@ -16,6 +14,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with: {submodules: true}   # devices/
+      - run: python3 -m unittest discover tests -v
       - run: sudo apt-get update -q && sudo apt-get install -yq qemu-user-static zstd e2fsprogs dosfstools
       - run: |
           mkdir orchard
@@ -28,5 +27,17 @@ jobs:
           sudo bash tests/image-test.sh image orchard/install-tools-armv7.tar.gz
       - if: inputs.publish
         run: |
-          gh release create "$tag" image/* --title "Android for $BOARD, $(date -u +%F)" --prerelease \
-            --notes "For the stock Orchard tool: orchard install https://github.com/$GITHUB_REPOSITORY/releases/download/$tag/index.toml"
+          cat > notes.md <<EOF
+          **Experimental release candidate for $BOARD.** Back up first. Installing replaces the existing Android or Linux system. A computer is required after each restart. Some starts fail. Security is relaxed, so keep private data off Android. Calls and SMS are unavailable on N41.
+
+          Read the [storage requirements and test results](https://github.com/$GITHUB_REPOSITORY/blob/$GITHUB_SHA/installer/README.md) before installing. The following command assumes space has already been prepared.
+
+          ~~~sh
+          orchard install https://github.com/$GITHUB_REPOSITORY/releases/download/$tag/index.toml --device $BOARD --no-split
+          orchard launch --device $BOARD
+          ~~~
+
+          Built from the staged kernel and Android images. [Build and installer test](https://github.com/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID).
+          EOF
+          gh release create "$tag" image/* --target "$GITHUB_SHA" --prerelease \
+            --title "GardenDroid RC · LineageOS 19.1 · $BOARD · $(date -u +%F)" --notes-file notes.md

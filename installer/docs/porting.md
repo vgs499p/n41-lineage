@@ -1,7 +1,7 @@
 # Porting Android to a device
 
 What the iPhone 5 port took, in the order it worked. Its source is
-[lineage-armv7](https://github.com/GardenDroid/lineage-armv7).
+[lineage-n41](https://github.com/GardenDroid/lineage-n41).
 
 ## Before you start
 

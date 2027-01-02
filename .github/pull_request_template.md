@@ -14,5 +14,5 @@
 
 - [ ] Every `working` in `port.toml` was seen on the device by a person.
 - [ ] No Apple files, serial numbers, IMEI, SIM numbers or Wi-Fi names, in commits, releases or logs.
-- [ ] `python3 -m unittest discover tests` passes.
+- [ ] `python3 -m unittest discover installer/tests` passes.
 - [ ] If an LLM helped, I read its work and say so here:

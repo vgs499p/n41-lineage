@@ -1,15 +1,13 @@
-# LineageOS 19.1 for 32-bit Apple devices
+# GardenDroid for 32-bit Apple devices
 
-What is common to Android (LineageOS 19.1, Android 12L Go) on the devices of
-[Orchard Linux](https://orchardlinux.org/)'s `apple-armv7` platform: A5 to A6X. Each device has a
-repository of its own, checked out here under `devices/`.
+GardenDroid builds LineageOS 19.1 (Android 12L Go) on Orchard Linux.
+This repository holds the shared ARMv7 code and build workflows. Each device lives
+in a separate repository under `devices/`.
 
-| Device | Repository | State |
-|---|---|---|
-| iPhone 5 (GSM), `n41` | [lineage-n41](https://github.com/GardenDroid/lineage-n41) | runs, experimental |
+The **[iPhone 5 GSM (N41)](https://github.com/GardenDroid/lineage-n41)** is the only
+tested model. Read the [installer guide](installer/) and the device limitations first.
 
-The aim is one kernel and one image for the whole platform. The kernel is already built that way, with a
-device tree per device. The Android images are still built one per device.
+The kernel build produces a device tree for each board. Android images are built per device.
 
 ## Build
 

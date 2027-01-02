@@ -21,18 +21,18 @@ Android 12L is the version to aim for: the newest one the iPhone 5 port has been
 
 | Device | Board | Chip | Port | Screen | Touch | GPU | Storage | Wi-Fi | Bluetooth | Speaker | Mic | Mobile data | Rotation | Camera | Battery | Sleep |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| iPhone 5 (GSM) | `n41` | A6 | **Has a port** (experimental) | ✅ | ✅ | 🟡 | 🐧 | ✅ | ✅ | ✅ | ❌ | 🟡 | ✅ | ✅ | 🤔 | ❌ |
+| iPhone 5 (GSM) | `n41` | A6 | **Has a port** (experimental) | ✅ | ✅ | ✅ | 🐧 | ✅ | ✅ | ✅ | ❌ | 🟡 | ✅ | ✅ | 🟡 | 🟡 |
+| iPad 3 (Wi-Fi) | `j1` | A5X | Good candidate | 🐧 | 🐧 | 🐧 | 🐧 | ❌ | ❌ | 🐧 | 🐧 | – | 🐧 | 🐧 | 🐧 | 🐧 |
 | iPad mini 1 (Global) | `p107` | A5 | Good candidate | 🐧 | 🐧 | 🐧 | 🐧 | 🐧 | 🤔 | 🐧 | ❌ | ❌ | 🐧 | ❌ | 🐧 | 🐧 |
 | iPad mini 1 (Wi-Fi) | `p105` | A5 | Good candidate | 🐧 | 🐧 | 🐧 | 🐧 | 🐧 | 🤔 | 🐧 | ❌ | – | 🐧 | 🤔 | 🐧 | 🤔 |
-| iPad 3 (GSM) | `j2a` | A5X | Possible, basics untested | 🐧 | 🐧 | ❌ | 🤔 | 🐧 | ❌ | 🐧 | 🐧 | ❌ | 🐧 | ❌ | 🐧 | 🐧 |
-| iPad 3 (Wi-Fi) | `j1` | A5X | Possible, basics untested | 🤔 | 🤔 | ❌ | 🤔 | 🤔 | ❌ | 🤔 | 🤔 | – | 🤔 | ❌ | 🤔 | 🤔 |
+| iPad 3 (GSM) | `j2a` | A5X | Possible, GPU missing | 🐧 | 🐧 | ❌ | 🐧 | 🐧 | ❌ | 🐧 | 🐧 | ❌ | 🐧 | ❌ | 🐧 | 🐧 |
 | iPad 4 (GSM) | `p102` | A6X | Possible, basics untested | 🐧 | 🤔 | ❌ | 🤔 | 🤔 | ❌ | 🤔 | ❌ | ❌ | 🐧 | ❌ | 🤔 | ❌ |
 | iPad 4 (Global) | `p103` | A6X | Possible, basics untested | 🤔 | 🤔 | ❌ | 🤔 | 🤔 | ❌ | 🤔 | ❌ | ❌ | 🐧 | ❌ | 🤔 | ❌ |
-| iPhone 4s | `n94` | A5 | Possible, basics untested | 🐧 | 🐧 | 🐧 | 🤔 | 🐧 | ❌ | ❌ | ❌ | ❌ | 🐧 | ❌ | 🐧 | 🐧 |
 | iPhone 5 (Global) | `n42` | A6 | Possible, basics untested | 🐧 | 🤔 | ❌ | 🐧 | 🤔 | ❌ | 🤔 | ❌ | ❌ | 🤔 | 🤔 | 🐧 | ❌ |
 | iPad 2 (Mid 2012) | `k93a` | A5 | Not yet: storage read, storage write | 🐧 | 🐧 | 🐧 | ❌ | 🤔 | 🤔 | 🤔 | 🤔 | – | 🐧 | 🐧 | 🐧 | 🤔 |
 | iPad 2 (Wi-Fi) | `k93` | A5 | Not yet: storage read, storage write | 🐧 | 🐧 | 🐧 | ❌ | 🐧 | 🤔 | 🐧 | 🐧 | – | 🐧 | 🐧 | 🐧 | 🐧 |
 | iPad 4 (Wi-Fi) | `p101` | A6X | Not yet: storage read | 🐧 | 🤔 | ❌ | ❌ | 🤔 | ❌ | 🤔 | ❌ | – | 🐧 | ❌ | 🤔 | ❌ |
+| iPhone 4s | `n94` | A5 | Not yet: storage write | 🐧 | 🐧 | 🐧 | ❌ | 🐧 | ❌ | ❌ | ❌ | ❌ | 🐧 | ❌ | 🐧 | 🐧 |
 | iPhone 5c (GSM) | `n48` | A6 | Not yet: storage read, storage write | 🤔 | 🤔 | ❌ | ❌ | ❌ | ❌ | 🤔 | ❌ | ❌ | 🤔 | 🤔 | 🤔 | ❌ |
 | iPhone 5c (Global) | `n49` | A6 | Not yet: storage read, storage write | 🐧 | 🤔 | ❌ | ❌ | ❌ | ❌ | 🤔 | ❌ | ❌ | 🤔 | 🤔 | 🐧 | ❌ |
 
@@ -42,6 +42,7 @@ LineageOS 24.0 (Android 17) is the version to aim for; it runs on 4 KB and 16 KB
 
 | Device | Board | Chip | Port | Screen | Touch | GPU | Storage | Wi-Fi | Bluetooth | Speaker | Mic | Mobile data | Rotation | Camera | Battery | Sleep |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| iPad mini 2 (Cellular) | `j86` | A7 | Good candidate | 🐧 | 🐧 | 🐧 | 🐧 | 🐧 | 🤔 | 🐧 | 🤔 | ❌ | 🤔 | 🤔 | 🤔 | 🐧 |
 | iPad mini 4 (Cellular) | `j97` | A8 | Good candidate | 🐧 | 🐧 | 🐧 | 🐧 | 🐧 | 🐧 | 🐧 | 🐧 | ❌ | 🐧 | 🐧 | 🐧 | 🐧 |
 | iPad mini 4 (Wi-Fi) | `j96` | A8 | Good candidate | 🐧 | 🐧 | 🐧 | 🐧 | 🐧 | 🤔 | 🐧 | 🐧 | – | 🐧 | 🐧 | 🐧 | 🐧 |
 | iPhone 6 | `n61` | A8 | Good candidate | 🐧 | 🐧 | 🐧 | 🐧 | 🐧 | 🤔 | 🐧 | 🐧 | ❌ | 🤔 | 🐧 | 🐧 | 🤔 |
@@ -51,7 +52,6 @@ LineageOS 24.0 (Android 17) is the version to aim for; it runs on 4 KB and 16 KB
 | iPad Air (Wi-Fi) | `j71` | A7 | Possible, GPU missing | 🐧 | 🐧 | ❌ | 🐧 | 🐧 | 🐧 | 🐧 | 🐧 | – | 🐧 | 🐧 | 🐧 | 🐧 |
 | iPad Air 2 (Cellular) | `j82` | A8X | Possible, GPU missing | 🐧 | 🐧 | ❌ | 🐧 | 🐧 | 🐧 | 🐧 | 🐧 | ❌ | 🐧 | 🐧 | 🐧 | 🐧 |
 | iPad Air 2 (Wi-Fi) | `j81` | A8X | Possible, GPU missing | 🐧 | 🐧 | ❌ | 🐧 | 🐧 | 🐧 | 🐧 | 🐧 | – | 🐧 | 🐧 | 🐧 | 🐧 |
-| iPad mini 2 (Cellular) | `j86` | A7 | Possible, GPU untested | 🐧 | 🐧 | 🤔 | 🐧 | 🐧 | 🤔 | 🐧 | 🤔 | ❌ | 🤔 | 🤔 | 🤔 | 🐧 |
 | iPad mini 2 (Wi-Fi) | `j85` | A7 | Possible, GPU missing | 🐧 | 🐧 | ❌ | 🐧 | 🐧 | 🐧 | 🐧 | 🐧 | – | 🐧 | 🐧 | 🐧 | 🐧 |
 | iPad mini 3 (Cellular) | `j86m` | A7 | Possible, GPU missing | 🐧 | 🐧 | ❌ | 🐧 | 🐧 | 🤔 | 🐧 | 🐧 | ❌ | 🐧 | 🐧 | 🐧 | 🤔 |
 | iPad mini 3 (Wi-Fi) | `j85m` | A7 | Possible, GPU untested | 🐧 | 🐧 | 🤔 | 🐧 | 🐧 | 🤔 | 🐧 | 🐧 | – | 🐧 | 🤔 | 🐧 | 🐧 |
@@ -82,14 +82,15 @@ Orchard's kernel for these uses 16 KB memory pages. LineageOS 24.0 (Android 17) 
 | iPhone 6s (S8000) | `n71` | A9 | Good candidate | 🐧 | 🐧 | 🐧 | 🐧 | 🐧 | 🐧 | 🐧 | 🤔 | 🤔 | 🐧 | 🤔 | 🐧 | 🐧 |
 | iPhone 6s (S8003) | `n71m` | A9 | Good candidate | 🐧 | 🐧 | 🐧 | 🐧 | 🐧 | 🤔 | 🐧 | 🐧 | 🐧 | 🐧 | 🐧 | 🐧 | 🐧 |
 | iPhone 6s+ (S8000) | `n66` | A9 | Good candidate | 🐧 | 🐧 | 🐧 | 🐧 | 🐧 | 🐧 | 🐧 | 🐧 | 🤔 | 🐧 | 🐧 | 🐧 | 🐧 |
-| iPhone 7 (Intel) | `d101` | A10 | Good candidate | 🐧 | 🐧 | 🐧 | 🐧 | 🐧 | 🤔 | 🐧 | 🤔 | ❌ | 🐧 | 🤔 | 🐧 | 🐧 |
+| iPhone 7 (Intel) | `d101` | A10 | Good candidate | 🐧 | 🐧 | 🐧 | 🐧 | 🐧 | 🤔 | 🐧 | 🤔 | 🐧 | 🐧 | 🤔 | 🐧 | 🐧 |
 | iPhone 7 (Qualcomm) | `d10` | A10 | Good candidate | 🐧 | 🐧 | 🐧 | 🐧 | 🐧 | 🤔 | 🐧 | 🐧 | ❌ | 🐧 | 🐧 | 🐧 | 🐧 |
-| iPhone 7 Plus (Intel) | `d111` | A10 | Good candidate | 🐧 | 🐧 | 🐧 | 🐧 | 🐧 | 🤔 | 🤔 | 🤔 | ❌ | 🐧 | 🐧 | 🐧 | 🤔 |
+| iPhone 7 Plus (Intel) | `d111` | A10 | Good candidate | 🐧 | 🐧 | 🐧 | 🐧 | 🐧 | 🤔 | 🤔 | 🤔 | 🤔 | 🐧 | 🐧 | 🐧 | 🤔 |
 | iPhone 8 (GSM) | `d201` | A11 | Good candidate | 🐧 | 🐧 | 🐧 | 🐧 | 🐧 | 🐧 | 🐧 | 🐧 | 🤔 | 🐧 | 🤔 | 🐧 | 🐧 |
 | iPhone 8 Plus (GSM) | `d211` | A11 | Good candidate | 🐧 | 🐧 | 🐧 | 🐧 | 🐧 | 🤔 | 🐧 | 🐧 | 🐧 | 🐧 | 🐧 | 🐧 | 🐧 |
 | iPhone 8 Plus (Global) | `d21` | A11 | Good candidate | 🐧 | 🐧 | 🐧 | 🐧 | 🐧 | 🤔 | 🤔 | 🤔 | ❌ | 🐧 | 🤔 | 🤔 | 🤔 |
 | iPhone SE (S8003) | `n69` | A9 | Good candidate | 🐧 | 🐧 | 🐧 | 🐧 | 🐧 | 🐧 | 🐧 | 🐧 | 🤔 | 🐧 | 🐧 | 🐧 | 🐧 |
-| iPhone XR | `n841` | A12 | Good candidate | 🐧 | 🐧 | 🐧 | 🐧 | 🐧 | ❌ | 🐧 | 🐧 | 🐧 | 🐧 | 🐧 | 🐧 | 🐧 |
+| iPhone X (Global) | `d22` | A11 | Good candidate | 🐧 | 🐧 | 🐧 | 🐧 | 🐧 | 🤔 | 🐧 | 🐧 | ❌ | 🐧 | 🐧 | 🐧 | 🐧 |
+| iPhone XR | `n841` | A12 | Good candidate | 🐧 | 🐧 | 🐧 | 🐧 | 🐧 | 🐧 | 🐧 | 🐧 | 🐧 | 🐧 | 🐧 | 🐧 | 🐧 |
 | iPhone XS Max | `d331p` | A12 | Good candidate | 🐧 | 🐧 | 🐧 | 🐧 | 🐧 | ❌ | 🐧 | 🐧 | ❌ | 🐧 | ❌ | 🐧 | 🐧 |
 | iPad Pro 12.9-inch (Cellular) | `j99a` | A9X | Possible, GPU missing | 🐧 | 🐧 | ❌ | 🐧 | 🐧 | ❌ | 🐧 | 🤔 | ❌ | 🐧 | 🤔 | 🐧 | 🐧 |
 | iPad Pro 12.9-inch (Wi-Fi) | `j98a` | A9X | Possible, GPU missing | 🐧 | 🐧 | ❌ | 🐧 | 🐧 | ❌ | 🐧 | 🐧 | – | 🐧 | 🐧 | 🐧 | 🤔 |
@@ -103,7 +104,7 @@ Orchard's kernel for these uses 16 KB memory pages. LineageOS 24.0 (Android 17) 
 | iPad Pro 4 (11-inch, Cellular) | `j418` | A12X | Possible, basics untested | 🤔 | 🤔 | 🤔 | 🤔 | 🤔 | 🤔 | 🤔 | 🤔 | ❌ | 🤔 | ❌ | 🤔 | 🤔 |
 | iPad Pro 4 (11-inch, Wi-Fi) | `j417` | A12X | Possible, basics untested | 🤔 | 🤔 | 🤔 | 🤔 | 🤔 | 🤔 | 🤔 | 🤔 | – | 🤔 | ❌ | 🤔 | 🤔 |
 | iPad Pro 4 (12.9-inch, Cellular) | `j421` | A12X | Possible, basics untested | 🤔 | 🤔 | 🤔 | 🤔 | 🤔 | 🤔 | 🤔 | 🤔 | ❌ | 🤔 | ❌ | 🤔 | 🤔 |
-| iPad Pro 4 (12.9-inch, Wi-Fi) | `j420` | A12X | Possible, basics untested | 🤔 | 🤔 | 🤔 | 🤔 | 🤔 | 🤔 | 🤔 | 🤔 | – | 🤔 | ❌ | 🤔 | 🤔 |
+| iPad Pro 4 (12.9-inch, Wi-Fi) | `j420` | A12X | Possible, basics untested | 🤔 | 🐧 | 🤔 | 🤔 | 🤔 | 🤔 | 🤔 | 🤔 | – | 🤔 | ❌ | 🤔 | 🐧 |
 | iPhone 11 | `n104` | A13 | Possible, basics untested | 🐧 | 🐧 | ❌ | 🤔 | 🐧 | 🐧 | ❌ | ❌ | ❌ | ❌ | ❌ | 🐧 | 🤔 |
 | iPhone 11 Pro | `d421` | A13 | Possible, basics untested | 🤔 | 🤔 | ❌ | 🤔 | 🤔 | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | 🤔 | 🤔 |
 | iPhone 11 Pro Max | `d431` | A13 | Possible, basics untested | 🤔 | 🤔 | ❌ | 🤔 | 🤔 | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | 🤔 | 🤔 |
@@ -112,7 +113,6 @@ Orchard's kernel for these uses 16 KB memory pages. LineageOS 24.0 (Android 17) 
 | iPhone 8 (Global) | `d20` | A11 | Possible, basics untested | 🐧 | 🐧 | 🤔 | 🤔 | 🐧 | ❌ | 🐧 | 🐧 | ❌ | 🐧 | 🐧 | 🐧 | 🤔 |
 | iPhone SE (2020) | `d79` | A13 | Possible, basics untested | 🤔 | 🤔 | ❌ | 🤔 | 🤔 | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | 🤔 | 🤔 |
 | iPhone SE (S8000) | `n69u` | A9 | Possible, basics untested | 🐧 | 🐧 | 🐧 | 🤔 | 🐧 | 🤔 | 🐧 | 🐧 | 🐧 | 🐧 | 🐧 | 🐧 | 🐧 |
-| iPhone X (Global) | `d22` | A11 | Possible, basics untested | 🐧 | 🤔 | 🤔 | 🐧 | 🐧 | 🤔 | 🐧 | 🐧 | ❌ | 🐧 | 🐧 | 🐧 | 🤔 |
 | iPhone XS Max (China) | `d331` | A12 | Possible, basics untested | 🤔 | 🤔 | 🤔 | 🤔 | 🤔 | ❌ | 🤔 | 🤔 | ❌ | 🤔 | ❌ | 🤔 | 🤔 |
 | Apple TV 4K (1st generation) | `j105a` | A10X | No touchscreen | 🐧 | – | ❌ | 🐧 | ❌ | 🤔 | ❌ | – | – | – | – | – | 🤔 |
 | iPad (Cellular, 9th generation) | `j182` | A13 | Not yet: touch | 🤔 | ❌ | ❌ | 🤔 | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | 🤔 | 🤔 |
